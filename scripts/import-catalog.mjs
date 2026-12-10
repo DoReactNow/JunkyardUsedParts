@@ -5,25 +5,42 @@
 // Listings are matched on sourceId, so their ids and URLs stay stable between imports:
 //   new → created · existing → updated · no longer in the catalog → marked "sold" (page stays up, buy is off)
 // Listings added by hand in /admin (no sourceId) are never touched. Collections are replaced.
-import { readFileSync, existsSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+//
+// The parts file is streamed and handled in small batches so the import fits in a little memory on the VPS.
+import { createReadStream, readFileSync, existsSync } from "node:fs";
+import { createGunzip, gunzipSync } from "node:zlib";
+import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
 const dir = process.argv[2] || "data/catalog";
 const MAKE_FIX = { Mercedes: "Mercedes-Benz", Chevy: "Chevrolet", VW: "Volkswagen" };
+const BATCH = 500;
 
-function readText(name) {
+function readJson(name) {
   const gz = join(dir, `${name}.gz`);
-  if (existsSync(gz)) return gunzipSync(readFileSync(gz)).toString("utf8");
-  return readFileSync(join(dir, name), "utf8");
+  return JSON.parse(existsSync(gz) ? gunzipSync(readFileSync(gz)).toString("utf8") : readFileSync(join(dir, name), "utf8"));
 }
 
-const rows = readText("parts.jsonl").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-const cols = JSON.parse(readText("collections.json"));
+function lines(name) {
+  const gz = join(dir, `${name}.gz`);
+  const input = existsSync(gz) ? createReadStream(gz).pipe(createGunzip()) : createReadStream(join(dir, name));
+  return createInterface({ input, crlfDelay: Infinity });
+}
+
+// Collection membership: slug of a listing → collection slugs. Collections are written at the end.
+const cols = readJson("collections.json");
 const membership = new Map();
-for (const c of cols) for (const s of c.members) membership.set(s, [...(membership.get(s) ?? []), c.slug]);
+const colStats = cols.map((c) => ({ slug: c.slug, title: c.title, kind: c.kind, count: c.members.length, min: null }));
+cols.forEach((c, i) => {
+  for (const s of c.members) {
+    const list = membership.get(s);
+    if (list) list.push(i);
+    else membership.set(s, [i]);
+  }
+});
+cols.length = 0; // member lists no longer needed
 
 const data = (r) => ({
   sourceId: r.sourceId,
@@ -44,54 +61,78 @@ const data = (r) => ({
   units: r.units,
   specs: r.specs,
   tags: r.tags,
-  collections: membership.get(r.slug) ?? [],
+  collections: (membership.get(r.slug) ?? []).map((i) => colStats[i].slug),
   status: r.status,
 });
 
+const seen = new Set();
+let created = 0;
+let updated = 0;
+
+async function flush(batch) {
+  const found = await db.part.findMany({ where: { sourceId: { in: batch.map((r) => r.sourceId) } }, select: { id: true, sourceId: true } });
+  const ids = new Map(found.map((p) => [p.sourceId, p.id]));
+  const fresh = batch.filter((r) => !ids.has(r.sourceId));
+  if (fresh.length) created += (await db.part.createMany({ data: fresh.map(data), skipDuplicates: true })).count;
+  const known = batch.filter((r) => ids.has(r.sourceId));
+  if (known.length) {
+    await db.$transaction(known.map((r) => db.part.update({ where: { id: ids.get(r.sourceId) }, data: data(r) })));
+    updated += known.length;
+  }
+}
+
 async function main() {
-  console.log(`[catalog] ${rows.length} listings, ${cols.length} collections in ${dir}`);
-  const existing = new Map(
-    (await db.part.findMany({ where: { sourceId: { not: null } }, select: { id: true, sourceId: true } })).map((p) => [p.sourceId, p.id]),
-  );
-  const fresh = rows.filter((r) => !existing.has(r.sourceId));
-  const known = rows.filter((r) => existing.has(r.sourceId));
-
-  for (let i = 0; i < fresh.length; i += 2000) {
-    await db.part.createMany({ data: fresh.slice(i, i + 2000).map(data), skipDuplicates: true });
+  console.log(`[catalog] importing from ${dir} (${colStats.length} collections)`);
+  let batch = [];
+  let total = 0;
+  for await (const line of lines("parts.jsonl")) {
+    if (!line.trim()) continue;
+    const r = JSON.parse(line);
+    seen.add(r.sourceId);
+    if (r.price > 0) for (const i of membership.get(r.slug) ?? []) colStats[i].min = Math.min(colStats[i].min ?? Infinity, r.price);
+    batch.push(r);
+    total++;
+    if (batch.length >= BATCH) {
+      await flush(batch);
+      batch = [];
+      if (total % 10000 === 0) console.log(`[catalog] ${total} processed`);
+    }
   }
-  console.log(`[catalog] created ${fresh.length}`);
+  if (batch.length) await flush(batch);
+  console.log(`[catalog] ${total} listings: ${created} created, ${updated} updated`);
 
-  for (let i = 0; i < known.length; i += 250) {
-    await db.$transaction(known.slice(i, i + 250).map((r) => db.part.update({ where: { id: existing.get(r.sourceId) }, data: data(r) })));
-    if (i % 10000 === 0) process.stdout.write(`\r[catalog] updated ${i} / ${known.length}`);
+  // Listings that dropped out of the catalog: mark sold, in pages of ids
+  let gone = 0;
+  let cursor;
+  for (;;) {
+    const page = await db.part.findMany({
+      where: { sourceId: { not: null }, status: { not: "sold" } },
+      select: { id: true, sourceId: true },
+      orderBy: { id: "asc" },
+      take: 5000,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+    });
+    if (!page.length) break;
+    cursor = page[page.length - 1].id;
+    const drop = page.filter((p) => !seen.has(p.sourceId)).map((p) => p.id);
+    if (drop.length) gone += (await db.part.updateMany({ where: { id: { in: drop } }, data: { status: "sold" } })).count;
   }
-  console.log(`\r[catalog] updated ${known.length}            `);
+  console.log(`[catalog] marked ${gone} sold (no longer in the catalog)`);
 
-  const keep = new Set(rows.map((r) => r.sourceId));
-  const gone = [...existing.keys()].filter((id) => !keep.has(id));
-  for (let i = 0; i < gone.length; i += 5000) {
-    await db.part.updateMany({ where: { sourceId: { in: gone.slice(i, i + 5000) } }, data: { status: "sold" } });
-  }
-  console.log(`[catalog] marked ${gone.length} sold (no longer in the catalog)`);
-
-  const prices = new Map(rows.map((r) => [r.slug, r.price]));
   await db.$transaction([
     db.collection.deleteMany({}),
     db.collection.createMany({
-      data: cols.map((c) => {
-        const ps = c.members.map((m) => prices.get(m) ?? 0).filter((p) => p > 0);
-        return {
-          slug: c.slug,
-          title: c.title,
-          kind: c.kind,
-          partType: c.kind === "engine" ? "Engine" : c.kind === "transmission" ? "Transmission" : null,
-          count: c.members.length,
-          minPrice: ps.length ? Math.min(...ps) : null,
-        };
-      }),
+      data: colStats.map((c) => ({
+        slug: c.slug,
+        title: c.title,
+        kind: c.kind,
+        partType: c.kind === "engine" ? "Engine" : c.kind === "transmission" ? "Transmission" : null,
+        count: c.count,
+        minPrice: c.min ?? null,
+      })),
     }),
   ]);
-  console.log(`[catalog] collections replaced (${cols.length}). Done.`);
+  console.log(`[catalog] collections replaced (${colStats.length}). Done.`);
 }
 
 main()

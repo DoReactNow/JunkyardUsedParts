@@ -142,7 +142,7 @@ jobs:
 
           # 6. Load the catalog when it changed (first deploy, new scrape) or when asked
           if [ "$FORCE_IMPORT" = yes ] || [ "$(cat .catalog-hash 2>/dev/null)" != "$CATALOG_HASH" ]; then
-            echo "== importing catalog ($CATALOG_HASH)"
+            echo "== importing catalog ($CATALOG_HASH)"; free -m | head -2
             docker exec jup_app node scripts/import-catalog.mjs data/catalog
             echo "$CATALOG_HASH" > .catalog-hash
           else
