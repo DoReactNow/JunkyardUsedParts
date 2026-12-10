@@ -1,0 +1,14 @@
+# Local Postgres for development: `docker compose up -d`
+services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: junkyard
+      POSTGRES_PASSWORD: junkyard
+      POSTGRES_DB: jup
+    ports:
+      - "5434:5432"
+    volumes:
+      - jup_pgdata:/var/lib/postgresql/data
+volumes:
+  jup_pgdata:

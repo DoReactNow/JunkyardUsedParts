@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140" role="img" aria-label="Junkyard Used Parts">
+  <!-- gear mark -->
+  <g transform="translate(62 70)">
+    <g fill="#16A34A">
+      <circle r="38"/>
+      <g id="t"><rect x="-8" y="-52" width="16" height="18" rx="3"/></g>
+      <use href="#t" transform="rotate(45)"/><use href="#t" transform="rotate(90)"/><use href="#t" transform="rotate(135)"/>
+      <use href="#t" transform="rotate(180)"/><use href="#t" transform="rotate(225)"/><use href="#t" transform="rotate(270)"/><use href="#t" transform="rotate(315)"/>
+    </g>
+    <circle r="24" fill="#0B1220"/>
+    <path d="M-6 -12 h12 v18 a10 10 0 0 1 -20 0 v-2 h8 v2 a2 2 0 0 0 4 0 z" fill="#fff"/>
+  </g>
+  <text x="130" y="72" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-weight="900" font-size="48" fill="#0B1220" letter-spacing="-2.5">junkyard</text>
+  <text x="132" y="108" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="28" fill="#16A34A" letter-spacing="-0.5">usedparts<tspan fill="#0B1220" font-weight="500">.com</tspan></text>
+</svg>

@@ -1,0 +1,65 @@
+# Production stack on the VPS: /opt/junkyard_used_parts .
+# The database service, volume and credentials are the same as v1, so the existing Postgres data is kept.
+name: junkyard_used_parts
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: junkyard
+      POSTGRES_USER: junkyard
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U junkyard -d junkyard"]
+      interval: 3s
+      retries: 20
+    networks: [internal]          # private: not reachable from Traefik or the internet
+
+  app:
+    image: ghcr.io/doreactnow/junkyard_used_parts:${IMAGE_TAG:-latest}
+    container_name: jup_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    environment:
+      # v2 keeps its tables in the "app" schema; v1's old tables stay untouched in "public"
+      DATABASE_URL: postgresql://junkyard:${DB_PASSWORD}@db:5432/junkyard?schema=app
+      DATABASE_URL_UNPOOLED: postgresql://junkyard:${DB_PASSWORD}@db:5432/junkyard?schema=app
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads      # listing photos uploaded in /admin; survives redeploys
+    networks: [internal, traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-root_default}
+      # HTTPS site (apex + www → apex)
+      - traefik.http.routers.jup-app.rule=Host(`${SITE_HOST:-junkyardusedparts.com}`) || Host(`www.${SITE_HOST:-junkyardusedparts.com}`)
+      - traefik.http.routers.jup-app.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.jup-app.tls=true
+      - traefik.http.routers.jup-app.tls.certresolver=${TRAEFIK_CERTRESOLVER:-mytlschallenge}
+      - traefik.http.routers.jup-app.middlewares=jup-nowww
+      - traefik.http.middlewares.jup-nowww.redirectregex.regex=^https://www\.(.*)
+      - traefik.http.middlewares.jup-nowww.redirectregex.replacement=https://$${1}
+      - traefik.http.middlewares.jup-nowww.redirectregex.permanent=true
+      - traefik.http.services.jup-app.loadbalancer.server.port=3000
+
+networks:
+  internal:
+  traefik:
+    name: ${TRAEFIK_NETWORK:-root_default}
+    external: true
+
+volumes:
+  pgdata:
+  uploads:

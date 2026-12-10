@@ -1,0 +1,204 @@
+// Connect lead sync: signing, payload (no card data) and the sync route's auth. Run: npm test
+// These tests don't need a database.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { buildLeadPayload, connectConfig, signConnect, stripCardData, verifyConnectSignature } from "../src/lib/connect";
+
+const SECRET = "a".repeat(64);
+
+test("signature matches the contract format and verifies", () => {
+  const body = '{"event":"lead.sync"}';
+  const sig = signConnect(SECRET, 1700000000, body);
+  assert.match(sig, /^sha256=[0-9a-f]{64}$/);
+  // HMAC_SHA256(secret, "<timestamp>.<body>"), checked against Node's crypto directly
+  assert.equal(sig, "sha256=" + createHmac("sha256", SECRET).update(`1700000000.${body}`).digest("hex"));
+  const now = 1700000000 * 1000;
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: "1700000000", signature: sig, body, now }), true);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: "1700000000", signature: sig.toUpperCase().replace("SHA256=", "sha256="), body, now }), true);
+});
+
+test("signature rejects tampering, wrong secret, missing headers and stale timestamps", () => {
+  const body = '{"a":1}';
+  const ts = "1700000000";
+  const sig = signConnect(SECRET, ts, body);
+  const now = 1700000000 * 1000;
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: ts, signature: sig, body: '{"a":2}', now }), false);
+  assert.equal(verifyConnectSignature({ secret: "b".repeat(64), timestamp: ts, signature: sig, body, now }), false);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: null, signature: sig, body, now }), false);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: ts, signature: null, body, now }), false);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: ts, signature: "sha256=abc", body, now }), false);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: ts, signature: sig, body, now: now + 301_000 }), false);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: ts, signature: sig, body, now: now - 301_000 }), false);
+  assert.equal(verifyConnectSignature({ secret: SECRET, timestamp: ts, signature: sig, body, now: now + 299_000 }), true);
+});
+
+test("integration is off unless both settings are set", () => {
+  assert.equal(connectConfig({}), null);
+  assert.equal(connectConfig({ CONNECT_LEAD_WEBHOOK_URL: "https://x", CONNECT_LEAD_SECRET: "" }), null);
+  assert.equal(connectConfig({ CONNECT_LEAD_WEBHOOK_URL: " ", CONNECT_LEAD_SECRET: SECRET }), null);
+  assert.deepEqual(connectConfig({ CONNECT_LEAD_WEBHOOK_URL: "https://x", CONNECT_LEAD_SECRET: SECRET }), { url: "https://x", secret: SECRET });
+});
+
+test("stripCardData removes card numbers, CVV, expiry and the checkout card note", () => {
+  const out = stripCardData("Please ship fast. Card: John Doe (***4242). card 4242 4242 4242 4242 cvv 123 exp 04/29 thanks")!;
+  assert.doesNotMatch(out, /4242/);
+  assert.doesNotMatch(out, /123/);
+  assert.doesNotMatch(out, /04\/29/);
+  assert.match(out, /Please ship fast/);
+  assert.equal(stripCardData("Car is at a shop, can they install? Call 614-555-0123"), "Car is at a shop, can they install? Call 614-555-0123");
+  assert.equal(stripCardData(""), null);
+  assert.equal(stripCardData(null), null);
+});
+
+const row = {
+  id: "clx9abc",
+  ref: "JU-4K2P9Q",
+  status: "new",
+  name: "Sarah Collins",
+  phone: "(614) 822-0123",
+  email: "sarah@example.com",
+  partType: "Transmission",
+  vehicle: "2015 Honda Accord 2.4L",
+  vin: null,
+  assignedTo: null,
+  followUpAt: null,
+  createdAt: new Date("2026-11-24T15:01:00.000Z"),
+  sourcePage: null as string | null,
+  source: { placement: "checkout" },
+};
+
+test("lead payload maps fields per contract and never uses Lead.notes", () => {
+  const withNotes = { ...row, notes: "ONLINE ORDER JU-12345 - $1,499. Card: Sarah (***4242)." } as typeof row;
+  const p = buildLeadPayload(withNotes, { kind: "checkout", message: "Leave at the shop", city: "Columbus", state: "OH", zip: "43215" }, "https://junkyardusedparts.com");
+  assert.deepEqual(p, {
+    id: "clx9abc",
+    ref: "JU-4K2P9Q",
+    kind: "checkout",
+    status: "new",
+    name: "Sarah Collins",
+    phone: "+16148220123",
+    email: "sarah@example.com",
+    partType: "Transmission",
+    vehicle: "2015 Honda Accord 2.4L",
+    vin: null,
+    zip: "43215",
+    state: "OH",
+    city: "Columbus",
+    message: "Leave at the shop",
+    assignedTo: null,
+    followUpAt: null,
+    productUrl: null,
+    adminUrl: "https://junkyardusedparts.com/admin/leads/clx9abc",
+    createdAt: "2026-11-24T15:01:00.000Z",
+  });
+  const json = JSON.stringify(buildLeadPayload(withNotes, {}, "https://junkyardusedparts.com"));
+  assert.doesNotMatch(json, /4242|ONLINE ORDER|Card/);
+});
+
+test("productUrl is included only when lead came from a product listing page", () => {
+  const fromPart = buildLeadPayload(
+    { ...row, sourcePage: "/parts/2015-honda-accord-transmission", source: { placement: "part-page" } },
+    {},
+    "https://junkyardusedparts.com/",
+  );
+  assert.equal(fromPart.productUrl, "https://junkyardusedparts.com/parts/2015-honda-accord-transmission");
+
+  const fromCheckout = buildLeadPayload(
+    { ...row, sourcePage: null, source: { placement: "checkout", page: "/parts/2015-honda-accord-transmission" } },
+    {},
+    "https://junkyardusedparts.com",
+  );
+  assert.equal(fromCheckout.productUrl, "https://junkyardusedparts.com/parts/2015-honda-accord-transmission");
+
+  assert.equal(buildLeadPayload({ ...row, sourcePage: "/", source: { placement: "hero" } }, {}, "https://junkyardusedparts.com").productUrl, null);
+  assert.equal(buildLeadPayload({ ...row, sourcePage: "/parts/options?year=2015&make=Honda", source: {} }, {}, "https://junkyardusedparts.com").productUrl, null);
+  assert.equal(buildLeadPayload({ ...row, sourcePage: "/parts", source: {} }, {}, "https://junkyardusedparts.com").productUrl, null);
+  assert.equal(buildLeadPayload({ ...row, sourcePage: null, source: { page: "/checkout" } }, {}, "https://junkyardusedparts.com").productUrl, null);
+});
+
+test("lead kind falls back to the lead's placement", () => {
+  assert.equal(buildLeadPayload(row, {}, "https://x").kind, "checkout");
+  assert.equal(buildLeadPayload({ ...row, source: { placement: "part-page" } }, {}, "https://x").kind, "quote");
+  assert.equal(buildLeadPayload({ ...row, source: {} }, { kind: "quote" }, "https://x").kind, "quote");
+});
+
+test("lead payload strips card data that a customer typed into their note", () => {
+  const p = buildLeadPayload(row, { kind: "checkout", message: "my card is 4111111111111111 cvv 999" }, "https://x");
+  assert.doesNotMatch(p.message ?? "", /4111|999/);
+});
+
+test("sync route: off when not configured, 401 on bad or stale signature, 422 on bad body", async () => {
+  const { POST } = await import("../src/app/api/connect/sync/route");
+  const url = "http://localhost/api/connect/sync";
+  const send = (body: string, headers: Record<string, string>) => POST(new Request(url, { method: "POST", body, headers }));
+
+  delete process.env.CONNECT_LEAD_WEBHOOK_URL;
+  delete process.env.CONNECT_LEAD_SECRET;
+  assert.equal((await send("{}", {})).status, 404);
+
+  process.env.CONNECT_LEAD_WEBHOOK_URL = "https://connect.example/api/hooks/leads/src_junkyardusedparts";
+  process.env.CONNECT_LEAD_SECRET = SECRET;
+  try {
+    const body = JSON.stringify({ event: "lead.sync", lead: { id: "x", status: "quoted" }, notes: [] });
+    const ts = String(Math.floor(Date.now() / 1000));
+    assert.equal((await send(body, {})).status, 401);
+    assert.equal((await send(body, { "X-Connect-Timestamp": ts, "X-Connect-Signature": signConnect("wrong", ts, body) })).status, 401);
+    assert.equal((await send(body, { "X-Connect-Timestamp": ts, "X-Connect-Signature": signConnect(SECRET, ts, body + " ") })).status, 401);
+    const old = String(Math.floor(Date.now() / 1000) - 600);
+    assert.equal((await send(body, { "X-Connect-Timestamp": old, "X-Connect-Signature": signConnect(SECRET, old, body) })).status, 401);
+
+    const bad = JSON.stringify({ event: "lead.sync", lead: { id: "x", status: "archived" } });
+    assert.equal((await send(bad, { "X-Connect-Timestamp": ts, "X-Connect-Signature": signConnect(SECRET, ts, bad) })).status, 422);
+    const notJson = "not json";
+    assert.equal((await send(notJson, { "X-Connect-Timestamp": ts, "X-Connect-Signature": signConnect(SECRET, ts, notJson) })).status, 422);
+  } finally {
+    delete process.env.CONNECT_LEAD_WEBHOOK_URL;
+    delete process.env.CONNECT_LEAD_SECRET;
+  }
+});
+
+// ── Texts straight to the business number become leads (src/lib/inbound-rules.ts) ──
+import { needsInboundLead } from "../src/lib/inbound-rules";
+
+test("a first website text (no lead yet) needs a lead; an open lead absorbs later texts", () => {
+  const now = Date.UTC(2026, 10, 24);
+  const at = (daysAgo: number) => new Date(now - daysAgo * 86400_000);
+  assert.equal(needsInboundLead([], now), true);
+  for (const status of ["new", "contacted", "quoted"]) assert.equal(needsInboundLead([{ status, closedAt: null, updatedAt: at(1) }], now), false);
+  // won in the last 7 days = post-sale chatter, no new lead
+  assert.equal(needsInboundLead([{ status: "won", closedAt: at(2), updatedAt: at(2) }], now), false);
+  // an old win or any lost lead texting again = a new lead
+  assert.equal(needsInboundLead([{ status: "won", closedAt: at(30), updatedAt: at(30) }], now), true);
+  assert.equal(needsInboundLead([{ status: "lost", closedAt: at(1), updatedAt: at(1) }], now), true);
+});
+
+test("inbound-text leads keep kind inbound_text on later updates", () => {
+  const row = {
+    id: "l1", ref: "JU-GHJKLM", status: "new", name: "(209) 256-1981", phone: "+12092561981", email: null, partType: null,
+    vehicle: "2010 Volkswagen GTI", vin: null, assignedTo: null, followUpAt: null, createdAt: new Date(), source: { placement: "inbound_text" },
+  };
+  assert.equal(buildLeadPayload(row, {}, "https://x").kind, "inbound_text");
+  assert.equal(buildLeadPayload(row, { kind: "inbound_text", message: "Hi, need an engine" }, "https://x").message, "Hi, need an engine");
+});
+
+// ── Only texts sent from the website count (greeting "Hi Junkyard Used Parts, " or a JU- reference) ──
+import { mentionsWebsite } from "../src/lib/inbound-rules";
+import { SMS_HREF, smsWithBody, withGreeting } from "../src/lib/business";
+
+test("every website text link starts with the Junkyard Used Parts greeting", () => {
+  assert.equal(withGreeting("Hi, I need a part. My VIN is: "), "Hi Junkyard Used Parts, I need a part. My VIN is: ");
+  assert.equal(withGreeting("Hi Junkyard Used Parts, I'm ordering"), "Hi Junkyard Used Parts, I'm ordering");
+  assert.equal(withGreeting(""), "Hi Junkyard Used Parts, ");
+  assert.equal(decodeURIComponent(SMS_HREF.split("body=")[1]), "Hi Junkyard Used Parts, ");
+  assert.match(smsWithBody("Hi, I have a question: "), /^sms:\+18478745972\?&body=Hi%20Junkyard%20Gold%2C%20I%20have%20a%20question/);
+});
+
+test("website texts are recognised; direct texts are not", () => {
+  assert.equal(mentionsWebsite("Hi Junkyard Used Parts, I need a part. My VIN is: 1HGCM82633A004352"), true);
+  assert.equal(mentionsWebsite("Hi, I'm interested in the 2015 Volkswagen Tiguan engine (ref JU-A4D9F8), delivery to my shop"), true);
+  assert.equal(mentionsWebsite("found you on junkyardusedparts.com"), true);
+  assert.equal(mentionsWebsite("Hi, I need a part. My VIN is: engine"), false);
+  assert.equal(mentionsWebsite("Has this engine been tested to verify function?"), false);
+  assert.equal(mentionsWebsite("call me back"), false);
+});

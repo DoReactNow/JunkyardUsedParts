@@ -1,0 +1,200 @@
+// Postgres everywhere: local Docker (docker-compose.yml) in development, Neon on Vercel.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection (app)
+  directUrl = env("DATABASE_URL_UNPOOLED") // direct connection (migrations)
+}
+
+// One row = one physical unit you can sell (an engine, a transmission, ...).
+model Part {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  stockNo     String?  @unique
+  partType    String // "Engine" | "Transmission" | other part names
+  year        Int
+  make        String
+  model       String
+  spec        String   @default("") // e.g. "2.4L, VIN C (8th digit)" or "AT, FWD"
+  title       String
+  description String   @default("")
+  price       Int // whole US dollars
+  mileage     Int?
+  warranty    String   @default("3 months")
+  condition   String   @default("Used, tested")
+  imageUrl    String? // one photo URL from the spreadsheet import
+  photos      String[] @default([]) // real photos uploaded in /admin, first = main; replace the example photos
+  status      String   @default("available") // available | reserved | sold
+  // Catalog import (scripts/import-catalog.ts). Internal only: never rendered on public pages.
+  sourceId    String?  @unique // supplier catalog product id
+  sourceSkus  String[] @default([]) // supplier unit SKUs, same order as units
+  // The units customers choose between on the product page: [{ sku, label, miles, price, available }]
+  units       Json     @default("[]")
+  tags        String[] @default([])
+  collections String[] @default([]) // Collection slugs this listing belongs to
+  engineCode  String? // e.g. "5.7 HEMI", "4L60E" when known
+  specs       Json     @default("{}") // { "Displacement": "3.5L", "Drivetrain": "4x4", ... }
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([year, make, model, partType])
+  @@index([status])
+  @@index([collections], type: Gin)
+  @@index([make, partType])
+}
+
+// A shoppable group of listings (engine family, transmission code, make group), e.g. /collections/used-5-7-hemi-engines-for-sale
+model Collection {
+  slug        String   @id
+  title       String
+  heading     String   @default("")
+  intro       String   @default("") // short unique intro written for this site
+  kind        String   @default("other") // engine | transmission | make | group | other
+  partType    String? // Engine | Transmission when the whole collection is one type
+  image       String?
+  count       Int      @default(0)
+  minPrice    Int?
+  sort        Int      @default(1000)
+  updatedAt   DateTime @updatedAt
+
+  @@index([kind, sort])
+}
+
+model Lead {
+  id             String        @id @default(cuid())
+  name           String
+  phone          String // E.164, e.g. +19044815300
+  email          String?
+  vin            String?
+  vehicle        String? // decoded or typed vehicle description
+  partType       String?
+  notes          String?
+  contactPrefs   String        @default("text")
+  smsConsent     Boolean       @default(false)
+  consentText    String? // exact wording the customer agreed to
+  consentAt      DateTime?
+  consentIp      String?
+  userAgent      String?
+  sourcePage     String?
+  gclid          String?
+  status         String        @default("new") // new | contacted | quoted | won | lost
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id])
+  // Pipeline (Lead desk): ref is the short human reference "JU-" + 6 letters/digits. Lead refs always
+  // contain a letter G-Z, so they never look like a stock number (those are hex, e.g. JU-1A2B3C).
+  ref            String        @unique
+  assignedTo     String? // staff name (STAFF_NAMES)
+  followUpAt     DateTime?
+  saleCents      Int? // amount when won
+  closedAt       DateTime? // when marked won or lost
+  firstReplyAt   DateTime? // first staff text or logged call
+  source         Json          @default("{}") // first/last-touch attribution: utm_*, gclid, referrer, landing, placement
+
+  @@index([status, createdAt])
+  @@index([assignedTo])
+  @@index([followUpAt])
+  @@index([conversationId])
+}
+
+// One text-message thread per customer phone number.
+model Conversation {
+  id            String    @id @default(cuid())
+  phone         String    @unique
+  name          String?
+  vin           String?
+  vehicle       String?
+  partType      String?
+  unread        Boolean   @default(true)
+  optedOut      Boolean   @default(false)
+  aiDraft       String?
+  aiDraftNote   String?
+  aiDraftParts  String? // JSON array of Part ids the draft suggests
+  aiDraftAt     DateTime?
+  lastMessageAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  messages      Message[]
+  leads         Lead[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      String // in | out | note
+  author         String // customer | staff | auto | system
+  kind           String       @default("manual") // instant | followup1..3 | manual | inbound | note
+  body           String
+  status         String       @default("sent") // queued | received | sent | simulated | failed | cancelled
+  scheduledAt    DateTime? // queued automatic texts
+  providerId     String?
+  error          String?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([status, scheduledAt])
+}
+
+// Small site-wide facts computed at import time, e.g. the yearly sales summary (key "sales").
+model SiteData {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// What a reference number showed a customer: the page and the prices on it. One row per distinct
+// set of prices, so when a customer quotes a price we can see whether, and when, it was shown.
+model RefView {
+  id        String   @id @default(cuid())
+  ref       String // "JU-1A2B3C" (stock number) or a listing slug
+  priceKey  String // "1499/1589/1719": the prices shown, in tier order ("" when there were none)
+  path      String // the page, e.g. /parts/... or /parts/options?...
+  title     String
+  prices    Json // [{ label, price, miles }]
+  views     Int      @default(1)
+  firstSeen DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  @@unique([ref, priceKey])
+  @@index([ref, lastSeen])
+}
+
+// Live website activity: one row per page view or tap. No IP and no personal data; pruned after 90 days.
+model SiteEvent {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  type      String // page_view | part_view | search | vin_lookup | quote_start | checkout_start | call_click | text_click | email_click
+  path      String
+  ref       String? // stock number / options ref on a part page
+  sessionId String // random id kept in the visitor's sessionStorage
+  source    String? // utm_source, or the referrer's host
+  device    String // mobile | desktop
+  meta      Json     @default("{}")
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([sessionId, createdAt])
+}
+
+// Connect (jdconnect.in) lead sync: events waiting to be sent to Connect, oldest first per lead.
+// Only written when CONNECT_LEAD_WEBHOOK_URL and CONNECT_LEAD_SECRET are both set. See CONNECT_INTEGRATION.md.
+model ConnectOutbox {
+  id            Int       @id @default(autoincrement()) // send order
+  eventId       String    @unique @db.Uuid // X-Connect-Event-Id, reused on every retry
+  event         String // lead.created | lead.updated | lead.replied | lead.deleted
+  leadId        String
+  payload       Json      @default("{}") // extras only (intake details, reply); the lead itself is read at send time
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  sentAt        DateTime?
+  failedAt      DateTime? // gave up (24 hours of retries, or Connect said the body is invalid)
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  @@index([sentAt, failedAt, id])
+  @@index([leadId, id])
+}

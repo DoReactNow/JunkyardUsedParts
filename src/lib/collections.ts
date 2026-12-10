@@ -1,0 +1,92 @@
+// Shoppable collections at /collections/[slug]:
+//  - make groups defined here (Ford · Lincoln · Mercury engines, GM transmissions, ...)
+//  - collections imported with the catalog (engine families, transmission codes, year + make pages)
+import type { Prisma } from "@prisma/client";
+import { db } from "./db";
+import { pickPhotos } from "./photos";
+
+export type Group = { slug: string; title: string; makes: string[]; partType: "Engine" | "Transmission"; badge?: string };
+
+const FORD = ["Ford", "Lincoln", "Mercury"];
+const GM = ["Chevrolet", "GMC", "Cadillac", "Buick", "Pontiac", "Oldsmobile", "Saturn", "Hummer"];
+const MOPAR = ["Dodge", "Ram", "Jeep", "Chrysler", "Plymouth"];
+const ASIAN = ["Toyota", "Honda", "Nissan", "Hyundai", "Kia", "Lexus", "Acura", "Infiniti", "Mazda", "Subaru", "Mitsubishi", "Scion", "Suzuki", "Isuzu", "Genesis"];
+const EURO = ["BMW", "Mercedes-Benz", "Audi", "Volkswagen", "Volvo", "Porsche", "Land Rover", "Jaguar", "Mini", "Saab", "Fiat", "Alfa Romeo", "Smart"];
+
+export const GROUPS: Group[] = [
+  { slug: "ford-engines", title: "Ford, Lincoln & Mercury Engines", makes: FORD, partType: "Engine", badge: "Top seller" },
+  { slug: "gm-engines", title: "Chevy, GMC & GM Engines", makes: GM, partType: "Engine", badge: "VIN-matched" },
+  { slug: "dodge-ram-jeep-engines", title: "Dodge, Ram, Jeep & Chrysler Engines", makes: MOPAR, partType: "Engine" },
+  { slug: "asian-engines", title: "Toyota, Honda, Nissan & Asian Engines", makes: ASIAN, partType: "Engine" },
+  { slug: "european-engines", title: "BMW, Mercedes, Audi & European Engines", makes: EURO, partType: "Engine", badge: "Free shop shipping" },
+  { slug: "ford-transmissions", title: "Ford, Lincoln & Mercury Transmissions", makes: FORD, partType: "Transmission", badge: "Top seller" },
+  { slug: "gm-transmissions", title: "Chevy, GMC & GM Transmissions", makes: GM, partType: "Transmission" },
+  { slug: "dodge-ram-jeep-transmissions", title: "Dodge, Ram, Jeep & Chrysler Transmissions", makes: MOPAR, partType: "Transmission" },
+  { slug: "asian-transmissions", title: "Toyota, Honda, Nissan & Asian Transmissions", makes: ASIAN, partType: "Transmission" },
+  { slug: "european-transmissions", title: "BMW, Mercedes, Audi & European Transmissions", makes: EURO, partType: "Transmission" },
+];
+
+export const groupImage = (g: Group) => pickPhotos({ make: g.makes[0], partType: g.partType }).files[0] ?? "/img/engine.svg";
+
+export type GroupStat = Group & { count: number; from: number | null; image: string };
+
+/** In-stock count and lowest price for each group (one grouped query). */
+export async function groupStats(): Promise<GroupStat[]> {
+  const rows = await db.part.groupBy({ by: ["make", "partType"], where: { status: "available" }, _count: true, _min: { price: true } });
+  return GROUPS.map((g) => {
+    const hit = rows.filter((r) => r.partType === g.partType && g.makes.includes(r.make));
+    const prices = hit.map((r) => r._min.price ?? 0).filter((p) => p > 0);
+    return { ...g, count: hit.reduce((n, r) => n + r._count, 0), from: prices.length ? Math.min(...prices) : null, image: groupImage(g) };
+  });
+}
+
+export type CollectionView = {
+  slug: string;
+  title: string;
+  intro: string;
+  partType: "Engine" | "Transmission" | null;
+  where: Prisma.PartWhereInput;
+  image: string;
+};
+
+const cleanTitle = (t: string) => t.replace(/\s+for sale$/i, "").replace(/^used\s+/i, "Used ");
+
+function introFor(title: string, partType: string | null) {
+  const what = partType ? `${partType.toLowerCase()}s` : "engines and transmissions";
+  return `Every ${title.replace(/^Used\s+/i, "").toLowerCase()} unit below is listed with its real donor mileage and price. Units are inspected, matched to your VIN before they ship, covered by a 3-month warranty and shipped free to your repair shop. Not sure which one fits? Text us your VIN and we'll confirm the exact ${what.replace(/s$/, "")} for you.`;
+}
+
+export async function getCollection(slug: string): Promise<CollectionView | null> {
+  const g = GROUPS.find((x) => x.slug === slug);
+  if (g) {
+    return {
+      slug,
+      title: `Used ${g.title}`,
+      intro: introFor(g.title, g.partType),
+      partType: g.partType,
+      where: { status: "available", partType: g.partType, make: { in: g.makes } },
+      image: groupImage(g),
+    };
+  }
+  const c = await db.collection.findUnique({ where: { slug } });
+  if (!c) return null;
+  const partType = c.partType === "Engine" || c.partType === "Transmission" ? c.partType : null;
+  const first = await db.part.findFirst({ where: { collections: { has: slug } }, select: { make: true, partType: true } });
+  return {
+    slug,
+    title: cleanTitle(c.title),
+    intro: c.intro || introFor(cleanTitle(c.title), partType),
+    partType,
+    where: { status: "available", collections: { has: slug } },
+    image: (first && pickPhotos(first).files[0]) || "/img/engine.svg",
+  };
+}
+
+/** Featured imported collections for the directory page and footers, largest first. */
+export async function topCollections(kind?: "engine" | "transmission", take = 24) {
+  return db.collection.findMany({
+    where: { count: { gte: 3 }, ...(kind ? { kind } : {}) },
+    orderBy: [{ count: "desc" }],
+    take,
+  });
+}
