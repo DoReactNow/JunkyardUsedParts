@@ -27,7 +27,8 @@ emails are skipped, AI drafts use a template, and "Buy" asks the customer to cal
 ```bash
 python3 -I scripts/scrape_aps.py data/aps-raw                                  # resumable; ~80k products, rate-limited
 python3 -I scripts/normalize_catalog.py data/aps-raw data/catalog public/img/catalog
-node scripts/import-catalog.mjs data/catalog                                  # upserts by source id; keeps hand-added listings
+node scripts/import-catalog.mjs data/catalog                                  # local DB: upserts by source id
+./scripts/pack-catalog.sh                                                      # encrypt for deploys (needs .catalog-key)
 ```
 
 - Each listing keeps its real units (mileage + price) in `Part.units`; the product page lets the customer pick one.

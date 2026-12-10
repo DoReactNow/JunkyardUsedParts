@@ -12,3 +12,6 @@ README.md
 data/aps-raw
 brand
 .claude
+data/catalog
+data/catalog.tar.gz.enc
+.catalog-key

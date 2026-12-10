@@ -23,8 +23,7 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 COPY --from=build /app/prisma ./prisma
-# Catalog data + importer (run after deploys when the catalog changes: node scripts/import-catalog.mjs)
-COPY --from=build /app/data/catalog ./data/catalog
+# Catalog importer. The catalog itself is not in the image: deploys copy it to the VPS and mount it at /app/catalog.
 COPY --from=build /app/scripts/import-catalog.mjs ./scripts/import-catalog.mjs
 # Listing photos (a named volume in production); the node user must own it so uploads can be written
 RUN mkdir -p /app/uploads && chown node:node /app/uploads

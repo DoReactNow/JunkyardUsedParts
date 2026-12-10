@@ -1,8 +1,9 @@
 name: Build & Deploy Junkyard Used Parts
 
-# Runs on the self-hosted runner installed on the VPS (labels: self-hosted, jup), so it uses no GitHub Actions
-# minutes. Every push to main: quality check → build the Docker image on the VPS → deploy (/opt/junkyard_used_parts).
-# Deploys only run once the repository variable DEPLOY_ENABLED is "true".
+# Same shape as Junkyard Gold: everything heavy runs on GitHub's servers; the VPS only pulls the finished image
+# and runs it (memory-capped in docker-compose.prod.yml), so deploys never load the other apps on the VPS.
+# Every push to main: quality check → build the image (GHCR) → deploy over SSH to /opt/junkyard_used_parts.
+# Deploys only run when the repository variable DEPLOY_ENABLED is "true".
 on:
   push:
     branches: [main]
@@ -17,40 +18,117 @@ concurrency:
   group: deploy-jup-production
   cancel-in-progress: false
 
-permissions:
-  contents: read
-
 env:
   DEPLOY_PATH: /opt/junkyard_used_parts
   SITE_HOST: junkyardusedparts.com
-  IMAGE_NAME: junkyardusedparts
 
 jobs:
-  build-and-deploy:
-    name: Check, build and deploy (on the VPS)
-    runs-on: [self-hosted, jup]
+  quality-check:
+    name: Quality check (lint, typecheck, tests, build)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: junkyard
+          POSTGRES_PASSWORD: junkyard
+          POSTGRES_DB: jup_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U junkyard"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql://junkyard:junkyard@localhost:5432/jup_test
+      DATABASE_URL_UNPOOLED: postgresql://junkyard:junkyard@localhost:5432/jup_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Apply migrations and build
+        run: npm run build
+
+  build:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    needs: quality-check
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lowercase image name
+        run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            GTM_ID=${{ vars.GTM_ID }}
+          # :sha tags make rollbacks possible (set IMAGE_TAG in the VPS .env to an older sha)
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    needs: [quality-check, build]
     if: vars.DEPLOY_ENABLED == 'true'
-    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
 
-      - name: Quality check (lint, typecheck, tests) in a throwaway Node container
-        run: |
-          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
-            -v "$PWD":/src -w /src node:22-bookworm-slim \
-            sh -c "npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test"
-          rm -rf node_modules
-
-      - name: Build the Docker image
-        run: |
-          docker build --pull \
-            --build-arg GTM_ID="${{ vars.GTM_ID }}" \
-            -t "$IMAGE_NAME:${{ github.sha }}" -t "$IMAGE_NAME:latest" .
-
-      - name: Deploy
+      - name: Decrypt the catalog (kept encrypted in the repo; key in the CATALOG_KEY secret)
         env:
+          CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
+        run: |
+          mkdir -p catalog
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:CATALOG_KEY -in data/catalog.tar.gz.enc | tar -xzf - -C catalog
+          echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "CATALOG_HASH=$(cat catalog/*.gz | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+          ls -l catalog
+
+      - name: Copy compose file and catalog to the VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: docker-compose.prod.yml,catalog/parts.jsonl.gz,catalog/collections.json.gz
+          target: ${{ env.DEPLOY_PATH }}/
+
+      - name: Deploy on VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          IMAGE_NAME: ${{ env.IMAGE_NAME }}
           IMAGE_TAG: ${{ github.sha }}
+          CATALOG_HASH: ${{ env.CATALOG_HASH }}
           FORCE_IMPORT: ${{ inputs.import_catalog && 'yes' || 'no' }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE_HOST: ${{ env.SITE_HOST }}
           TRAEFIK_NETWORK: ${{ vars.TRAEFIK_NETWORK || 'root_default' }}
           TRAEFIK_ENTRYPOINT: ${{ vars.TRAEFIK_ENTRYPOINT || 'websecure' }}
           TRAEFIK_CERTRESOLVER: ${{ vars.TRAEFIK_CERTRESOLVER || 'mytlschallenge' }}
@@ -74,83 +152,96 @@ jobs:
           CONNECT_LEAD_WEBHOOK_URL: ${{ secrets.CONNECT_LEAD_WEBHOOK_URL }}
           CONNECT_LEAD_SECRET: ${{ secrets.CONNECT_LEAD_SECRET }}
           REVIEW_URL: ${{ vars.REVIEW_URL }}
-        run: |
-          set -e
-          CATALOG_HASH=$(cat data/catalog/*.gz | sha256sum | cut -c1-16)
-          mkdir -p "$DEPLOY_PATH/backups"
-          cp docker-compose.prod.yml "$DEPLOY_PATH/"
-          cd "$DEPLOY_PATH"
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 20m
+          envs: IMAGE_NAME,IMAGE_TAG,CATALOG_HASH,FORCE_IMPORT,GHCR_USER,GHCR_TOKEN,SITE_HOST,TRAEFIK_NETWORK,TRAEFIK_ENTRYPOINT,TRAEFIK_CERTRESOLVER,DB_PASSWORD,ADMIN_PASSWORD,SESSION_SECRET,STAFF_NAMES,ANTHROPIC_API_KEY,RINGCENTRAL_CLIENT_ID,RINGCENTRAL_CLIENT_SECRET,RINGCENTRAL_JWT,RINGCENTRAL_WEBHOOK_TOKEN,STAFF_ALERT_PHONE,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASS,NOTIFY_TO,STRIPE_SECRET_KEY,STRIPE_WEBHOOK_SECRET,CONNECT_LEAD_WEBHOOK_URL,CONNECT_LEAD_SECRET,REVIEW_URL
+          script: |
+            set -e
+            cd /opt/junkyard_used_parts
+            mkdir -p backups
 
-          # 1. The shared Traefik proxy network must exist (it serves HTTPS for every site on this VPS)
-          if ! docker network inspect "$TRAEFIK_NETWORK" >/dev/null 2>&1; then
-            echo "::error::Docker network '$TRAEFIK_NETWORK' not found. Set the TRAEFIK_NETWORK variable."; docker network ls; exit 1
-          fi
+            # 0. Memory check: don't start if the VPS is already short on memory (protects the other apps)
+            AVAIL=$(free -m | awk '/^Mem:/{print $7}')
+            echo "== available memory: ${AVAIL} MB"
+            if [ "$AVAIL" -lt 700 ] && ! docker ps -q --filter name=^jup_app$ | grep -q .; then
+              echo "::error::Only ${AVAIL} MB of memory free on the VPS. Not starting JUP so the other apps keep running."; exit 1
+            fi
 
-          # 2. Back up the database before anything changes (keeps the last 14)
-          DB_CONTAINER=$(docker ps --filter "label=com.docker.compose.project=junkyard_used_parts" --filter "label=com.docker.compose.service=db" -q | head -n1)
-          if [ -n "$DB_CONTAINER" ]; then
-            docker exec "$DB_CONTAINER" pg_dump -U junkyard junkyard | gzip > "backups/pre-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
-            ls -1t backups/pre-deploy-*.sql.gz | tail -n +15 | xargs -r rm -f
-          fi
+            # 1. Traefik network must exist (shared HTTPS proxy for every site on this VPS)
+            if ! docker network inspect "$TRAEFIK_NETWORK" >/dev/null 2>&1; then
+              echo "::error::Docker network '$TRAEFIK_NETWORK' not found."; docker network ls; exit 1
+            fi
 
-          # 3. Production .env (rewritten on every deploy; secrets come from GitHub)
-          umask 077
-          {
-            printf 'IMAGE_NAME=%s\n' "$IMAGE_NAME"
-            printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG"
-            printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
-            printf 'SITE_URL=%s\n' "https://$SITE_HOST"
-            printf 'SITE_HOST=%s\n' "$SITE_HOST"
-            printf 'TRAEFIK_NETWORK=%s\n' "$TRAEFIK_NETWORK"
-            printf 'TRAEFIK_ENTRYPOINT=%s\n' "$TRAEFIK_ENTRYPOINT"
-            printf 'TRAEFIK_CERTRESOLVER=%s\n' "$TRAEFIK_CERTRESOLVER"
-            printf 'ADMIN_PASSWORD=%s\n' "$ADMIN_PASSWORD"
-            printf 'SESSION_SECRET=%s\n' "$SESSION_SECRET"
-            printf 'STAFF_NAMES=%s\n' "$STAFF_NAMES"
-            printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY"
-            printf 'RINGCENTRAL_SERVER=%s\n' "https://platform.ringcentral.com"
-            printf 'RINGCENTRAL_CLIENT_ID=%s\n' "$RINGCENTRAL_CLIENT_ID"
-            printf 'RINGCENTRAL_CLIENT_SECRET=%s\n' "$RINGCENTRAL_CLIENT_SECRET"
-            printf 'RINGCENTRAL_JWT=%s\n' "$RINGCENTRAL_JWT"
-            printf 'RINGCENTRAL_FROM_NUMBER=%s\n' "+18479298958"
-            printf 'RINGCENTRAL_WEBHOOK_TOKEN=%s\n' "$RINGCENTRAL_WEBHOOK_TOKEN"
-            printf 'STAFF_ALERT_PHONE=%s\n' "$STAFF_ALERT_PHONE"
-            printf 'REVIEW_URL=%s\n' "$REVIEW_URL"
-            printf 'SMTP_HOST=%s\n' "$SMTP_HOST"
-            printf 'SMTP_PORT=%s\n' "$SMTP_PORT"
-            printf 'SMTP_USER=%s\n' "$SMTP_USER"
-            printf 'SMTP_PASS=%s\n' "$SMTP_PASS"
-            printf 'NOTIFY_TO=%s\n' "$NOTIFY_TO"
-            printf 'STRIPE_SECRET_KEY=%s\n' "$STRIPE_SECRET_KEY"
-            printf 'STRIPE_WEBHOOK_SECRET=%s\n' "$STRIPE_WEBHOOK_SECRET"
-            printf 'CONNECT_LEAD_WEBHOOK_URL=%s\n' "${CONNECT_LEAD_WEBHOOK_URL:-}"
-            printf 'CONNECT_LEAD_SECRET=%s\n' "${CONNECT_LEAD_SECRET:-}"
-          } > .env
+            # 2. Back up the database before anything changes (keeps the last 14)
+            DB_CONTAINER=$(docker ps --filter "label=com.docker.compose.project=junkyard_used_parts" --filter "label=com.docker.compose.service=db" -q | head -n1)
+            if [ -n "$DB_CONTAINER" ]; then
+              docker exec "$DB_CONTAINER" pg_dump -U junkyard junkyard | gzip > "backups/pre-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
+              ls -1t backups/pre-deploy-*.sql.gz | tail -n +15 | xargs -r rm -f
+            fi
 
-          # 4. Start the new image (built locally above; migrations run when the app container starts)
-          docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            # 3. Production .env (rewritten on every deploy; secrets come from GitHub)
+            umask 077
+            {
+              printf 'IMAGE_NAME=%s\n' "$IMAGE_NAME"
+              printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG"
+              printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
+              printf 'SITE_URL=%s\n' "https://$SITE_HOST"
+              printf 'SITE_HOST=%s\n' "$SITE_HOST"
+              printf 'TRAEFIK_NETWORK=%s\n' "$TRAEFIK_NETWORK"
+              printf 'TRAEFIK_ENTRYPOINT=%s\n' "$TRAEFIK_ENTRYPOINT"
+              printf 'TRAEFIK_CERTRESOLVER=%s\n' "$TRAEFIK_CERTRESOLVER"
+              printf 'ADMIN_PASSWORD=%s\n' "$ADMIN_PASSWORD"
+              printf 'SESSION_SECRET=%s\n' "$SESSION_SECRET"
+              printf 'STAFF_NAMES=%s\n' "$STAFF_NAMES"
+              printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY"
+              printf 'RINGCENTRAL_SERVER=%s\n' "https://platform.ringcentral.com"
+              printf 'RINGCENTRAL_CLIENT_ID=%s\n' "$RINGCENTRAL_CLIENT_ID"
+              printf 'RINGCENTRAL_CLIENT_SECRET=%s\n' "$RINGCENTRAL_CLIENT_SECRET"
+              printf 'RINGCENTRAL_JWT=%s\n' "$RINGCENTRAL_JWT"
+              printf 'RINGCENTRAL_FROM_NUMBER=%s\n' "+18479298958"
+              printf 'RINGCENTRAL_WEBHOOK_TOKEN=%s\n' "$RINGCENTRAL_WEBHOOK_TOKEN"
+              printf 'STAFF_ALERT_PHONE=%s\n' "$STAFF_ALERT_PHONE"
+              printf 'REVIEW_URL=%s\n' "$REVIEW_URL"
+              printf 'SMTP_HOST=%s\n' "$SMTP_HOST"
+              printf 'SMTP_PORT=%s\n' "$SMTP_PORT"
+              printf 'SMTP_USER=%s\n' "$SMTP_USER"
+              printf 'SMTP_PASS=%s\n' "$SMTP_PASS"
+              printf 'NOTIFY_TO=%s\n' "$NOTIFY_TO"
+              printf 'STRIPE_SECRET_KEY=%s\n' "$STRIPE_SECRET_KEY"
+              printf 'STRIPE_WEBHOOK_SECRET=%s\n' "$STRIPE_WEBHOOK_SECRET"
+              printf 'CONNECT_LEAD_WEBHOOK_URL=%s\n' "${CONNECT_LEAD_WEBHOOK_URL:-}"
+              printf 'CONNECT_LEAD_SECRET=%s\n' "${CONNECT_LEAD_SECRET:-}"
+            } > .env
 
-          # 5. Wait for the app to answer
-          healthy=no
-          for i in $(seq 1 40); do
-            if docker exec jup_app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then healthy=yes; break; fi
-            sleep 4
-          done
-          if [ "$healthy" != yes ]; then
-            echo "::error::App did not become healthy. Last logs:"; docker logs --tail 80 jup_app; exit 1
-          fi
+            # 4. Pull the finished image (built on GitHub) and start it. Migrations run when the app starts.
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker compose -f docker-compose.prod.yml pull app
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker logout ghcr.io >/dev/null 2>&1 || true
 
-          # 6. Load the catalog when it changed (first deploy, new scrape) or when asked
-          if [ "$FORCE_IMPORT" = yes ] || [ "$(cat .catalog-hash 2>/dev/null)" != "$CATALOG_HASH" ]; then
-            echo "== importing catalog ($CATALOG_HASH)"; free -m | head -2
-            docker exec jup_app node scripts/import-catalog.mjs data/catalog
-            echo "$CATALOG_HASH" > .catalog-hash
-          else
-            echo "== catalog unchanged ($CATALOG_HASH), import skipped"
-          fi
+            # 5. Wait for the app to answer
+            healthy=no
+            for i in $(seq 1 40); do
+              if docker exec jup_app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then healthy=yes; break; fi
+              sleep 4
+            done
+            if [ "$healthy" != yes ]; then
+              echo "::error::App did not become healthy. Last logs:"; docker logs --tail 80 jup_app; exit 1
+            fi
 
-          # 7. Keep the 3 newest images for rollback, drop older ones and dangling build layers
-          docker images "$IMAGE_NAME" --format '{{.Tag}}' | grep -v '^latest$' | tail -n +4 | xargs -r -I{} docker rmi "$IMAGE_NAME:{}" || true
-          docker image prune -f >/dev/null
-          docker builder prune -f --filter until=168h >/dev/null || true
-          echo "✅ Junkyard Used Parts is live at https://$SITE_HOST (image $IMAGE_TAG)"
+            # 6. Load the catalog when it changed or when asked. Runs inside the memory-capped app container.
+            if [ "$FORCE_IMPORT" = yes ] || [ "$(cat .catalog-hash 2>/dev/null)" != "$CATALOG_HASH" ]; then
+              echo "== importing catalog ($CATALOG_HASH)"
+              docker exec -e NODE_OPTIONS=--max-old-space-size=384 jup_app nice -n 10 node scripts/import-catalog.mjs /app/catalog
+              echo "$CATALOG_HASH" > .catalog-hash
+            else
+              echo "== catalog unchanged ($CATALOG_HASH), import skipped"
+            fi
+
+            docker image prune -f >/dev/null
+            echo "== memory after deploy:"; free -m | head -2
+            echo "✅ Junkyard Used Parts is live at https://$SITE_HOST (image $IMAGE_TAG)"

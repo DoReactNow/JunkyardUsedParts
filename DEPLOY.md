@@ -1,34 +1,39 @@
 # Deploying junkyardusedparts.com (Hostinger VPS)
 
-Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) runs on the **self-hosted runner on the VPS**
-(`jup-vps`, labels `self-hosted, jup`, user `ghrunner`, installed as a service in `/home/ghrunner/actions-runner`).
-It uses no GitHub Actions minutes, and the repo can stay private.
+Same shape as Junkyard Gold: everything heavy runs on GitHub's servers, the VPS only runs the finished image.
+Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`):
 
-1. **Quality check**: lint, typecheck and tests in a throwaway `node:22` container.
-2. **Build**: `docker build` on the VPS → local image `junkyardusedparts:<commit sha>` (no registry).
-3. **Deploy** (only when the repository variable `DEPLOY_ENABLED` is `true`), in `/opt/junkyard_used_parts`:
-   database backup → write `.env` from GitHub secrets → `docker compose -f docker-compose.prod.yml up -d`
-   → wait for `/api/health` → import the catalog if `data/catalog/*.gz` changed since the last deploy
-   → keep the 3 newest images for rollback.
+1. **Quality check** (GitHub): lint, typecheck, tests and a full build against a throwaway Postgres.
+2. **Build** (GitHub): Docker image → `ghcr.io/doreactnow/junkyardusedparts:latest` and `:<commit sha>`.
+3. **Deploy** (only when the repository variable `DEPLOY_ENABLED` is `true`): decrypt the catalog, copy it and
+   `docker-compose.prod.yml` to `/opt/junkyard_used_parts`, then over SSH: memory check (refuses to start JUP if the
+   VPS has under 700 MB free) → database backup → write `.env` from GitHub secrets → pull the image → `docker compose up -d`
+   → wait for `/api/health` → import the catalog if it changed.
 
-The stack is its own Docker Compose project (`junkyard_used_parts`: containers `jup_app` + `db`, volumes for the
-database and uploads), next to Junkyard Gold on the same VPS without touching it. HTTPS comes from the Traefik
-proxy already on the VPS (network `root_default`, entrypoint `websecure`, resolver `mytlschallenge`).
+**Memory caps** (docker-compose.prod.yml): app 900 MB / 1.5 CPU, database 384 MB. The catalog import runs inside the
+app container with a 384 MB heap and low priority, so JUP can never push the other apps on the VPS out of memory.
+(A first attempt built the image on the VPS itself; that needed ~2 GB and pushed the server out of memory on
+2026-12-10. Never build on the VPS.)
+
+**Catalog**: the plain files (`data/catalog/*.gz`) contain supplier SKUs and are never committed. `scripts/pack-catalog.sh`
+encrypts them into `data/catalog.tar.gz.enc` (committed) with the passphrase in `.catalog-key` (git-ignored, keep a copy in
+your password manager) = GitHub secret `CATALOG_KEY`.
 
 ## One-time setup
 
 ### 1. DNS
 A records for `junkyardusedparts.com` and `www` → `82.29.165.21`. Traefik gets the Let's Encrypt certificate on the first visit.
 
-### 2. Runner (done 2026-12-11)
-As root: create user `ghrunner` (in the `docker` group), give it `/opt/junkyard_used_parts`, then as `ghrunner`
-download and configure the runner from repo Settings → Actions → Runners → New self-hosted runner with
-`--labels jup`, and install it as a service with `./svc.sh install ghrunner && ./svc.sh start` (as root).
-If it ever shows Offline: `cd /home/ghrunner/actions-runner && ./svc.sh status` / `./svc.sh start`.
+### 2. Deploy key
+The private key whose public half is in root's `~/.ssh/authorized_keys` on the VPS goes in `VPS_SSH_KEY`.
 
 ### 3. GitHub secrets (Settings → Secrets and variables → Actions → Secrets)
 | Secret | Required | Value |
 |---|---|---|
+| `VPS_HOST` | yes | `82.29.165.21` |
+| `VPS_USER` | yes | `root` |
+| `VPS_SSH_KEY` | yes | private deploy key |
+| `CATALOG_KEY` | yes | contents of `.catalog-key` (decrypts the catalog) |
 | `DB_PASSWORD` | yes | new random password for JUP's own database: `openssl rand -hex 24` |
 | `ADMIN_PASSWORD` | yes | staff inbox login at `/admin` |
 | `SESSION_SECRET` | yes | `openssl rand -hex 32` |
@@ -61,12 +66,12 @@ https://junkyardusedparts.com and https://junkyardusedparts.com/admin. The first
 
 ## Everyday updates
 Every push to `main` deploys automatically. To refresh the catalog: re-run the scrape + normalize scripts locally
-(README), commit the new `data/catalog/*.gz`, push. The deploy notices the change and re-imports (about a minute;
+(README), run `scripts/pack-catalog.sh`, commit the new `data/catalog.tar.gz.enc`, push. The deploy notices the change and re-imports (about a minute;
 product URLs stay the same, removed units are marked sold). To force a re-import: **Run workflow** with
 "Re-import the catalog" ticked.
 
 ## Rollback and backups
-On the VPS (`docker images junkyardusedparts` lists the kept versions): set `IMAGE_TAG=<older commit sha>` in `/opt/junkyard_used_parts/.env`, then
+On the VPS: set `IMAGE_TAG=<older commit sha>` in `/opt/junkyard_used_parts/.env`, then
 `docker compose -f docker-compose.prod.yml up -d app`. Database backups (last 14 deploys) are in
 `/opt/junkyard_used_parts/backups/`. Logs: `docker logs -f jup_app`.
 

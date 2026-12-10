@@ -11,6 +11,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    mem_limit: 384m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U junkyard -d junkyard"]
       interval: 3s
@@ -19,9 +20,11 @@ services:
 
   app:
     image: ${IMAGE_NAME:-ghcr.io/doreactnow/junkyardusedparts}:${IMAGE_TAG:-latest}
-    pull_policy: never            # built on the VPS by the self-hosted runner
     container_name: jup_app
     restart: unless-stopped
+    # Hard caps so this site can never squeeze out the other apps on the VPS
+    mem_limit: 900m
+    cpus: 1.5
     depends_on:
       db:
         condition: service_healthy
@@ -38,6 +41,7 @@ services:
       UPLOAD_DIR: /app/uploads
     volumes:
       - uploads:/app/uploads      # listing photos uploaded in /admin; survives redeploys
+      - ./catalog:/app/catalog:ro # catalog files copied here by each deploy
     networks: [internal, traefik]
     labels:
       - traefik.enable=true
