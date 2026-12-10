@@ -3,8 +3,8 @@
   python3 -I scripts/normalize_catalog.py data/aps-raw data/catalog public/img/catalog
 
 Writes:
-  data/catalog/parts.jsonl        one listing per line, ready for scripts/import-catalog.ts
-  data/catalog/collections.json   collections with JUP titles, kinds and member slugs
+  data/catalog/parts.jsonl.gz     one listing per line, ready for scripts/import-catalog.mjs
+  data/catalog/collections.json.gz collections with JUP titles, kinds and member slugs
   public/img/catalog/*.jpg        local copies of the stock photos, renamed without the supplier prefix
 
 Nothing supplier-branded reaches a public field: SKUs, ids and photo file names are kept only in
@@ -155,7 +155,7 @@ def main():
         else:
             used[s] = 1
     by_handle = {r.pop("handle"): r["slug"] for r in rows}
-    with open(os.path.join(OUT, "parts.jsonl"), "w") as f:
+    with gzip.open(os.path.join(OUT, "parts.jsonl.gz"), "wt", compresslevel=9) as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     print("listings:", len(rows), "skipped:", skipped, "images:", len(image_map))
@@ -177,7 +177,8 @@ def main():
             "kind": kind,
             "members": members,
         })
-    json.dump(out, open(os.path.join(OUT, "collections.json"), "w"))
+    with gzip.open(os.path.join(OUT, "collections.json.gz"), "wt", compresslevel=9) as f:
+        json.dump(out, f)
     print("collections:", len(out))
 
 main()

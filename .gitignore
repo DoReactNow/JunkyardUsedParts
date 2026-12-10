@@ -51,5 +51,6 @@ data/private/
 # listing photos uploaded in local dev
 /uploads
 data/aps-raw/
-data/catalog/
+data/catalog/*
+!data/catalog/*.gz
 .claude/settings.local.json

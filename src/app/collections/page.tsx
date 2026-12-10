@@ -4,7 +4,7 @@ import { money } from "@/lib/inventory";
 import { groupStats, topCollections } from "@/lib/collections";
 import { PageHero, PageShell } from "@/components/site-chrome";
 
-export const revalidate = 1800;
+export const dynamic = "force-dynamic"; // reads the database; nothing to prerender at build time
 export const metadata: Metadata = {
   title: "All Collections: Used Engines & Transmissions",
   description: "Browse every collection of used engines and transmissions by make, engine family and transmission code.",

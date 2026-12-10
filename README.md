@@ -27,7 +27,7 @@ emails are skipped, AI drafts use a template, and "Buy" asks the customer to cal
 ```bash
 python3 -I scripts/scrape_aps.py data/aps-raw                                  # resumable; ~80k products, rate-limited
 python3 -I scripts/normalize_catalog.py data/aps-raw data/catalog public/img/catalog
-npx tsx scripts/import-catalog.ts data/catalog                                 # replaces catalog listings, keeps hand-added ones
+node scripts/import-catalog.mjs data/catalog                                  # upserts by source id; keeps hand-added listings
 ```
 
 - Each listing keeps its real units (mileage + price) in `Part.units`; the product page lets the customer pick one.
@@ -43,13 +43,9 @@ Quote forms (home, product "firm delivered price" stepper, get-a-quote, search) 
 email alert to `NOTIFY_TO` → optional staff text → optional Connect sync. Website text links are prefilled with
 "Hi Junkyard Used Parts, …" so inbound texts from the site are recognised as leads.
 
-## Before going live
+## Deploying
 
-Fill in `.env` on the server: `DATABASE_URL`, `SITE_URL=https://junkyardusedparts.com`, `ADMIN_PASSWORD`,
-`SESSION_SECRET`, RingCentral credentials for (847) 929-8958, SMTP for support@JunkyardUsedParts.com,
-Stripe keys, optional `NEXT_PUBLIC_GTM_ID`, `ANTHROPIC_API_KEY`, `CONNECT_LEAD_*`.
-`docker-compose.prod.yml` uses its own project, container and volume names (`junkyard_used_parts`, `jup_app`), so it
-can share a VPS with other sites behind Traefik.
+Pushes to `main` build and deploy automatically to the VPS via GitHub Actions. See **[DEPLOY.md](DEPLOY.md)** for the one-time setup (DNS, deploy key, secrets) and rollback.
 
 ## Where things live
 

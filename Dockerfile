@@ -9,6 +9,9 @@ COPY prisma ./prisma
 RUN npm ci
 COPY . .
 # Pages read the database at request time, so the build only needs a placeholder URL
+# Google Tag Manager container (repository variable GTM_ID); baked into the build because pages are prerendered
+ARG GTM_ID=""
+ENV NEXT_PUBLIC_GTM_ID=$GTM_ID
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build" DATABASE_URL_UNPOOLED="postgresql://build:build@localhost:5432/build"
 RUN npx prisma generate && npx next build
 
@@ -20,6 +23,9 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 COPY --from=build /app/prisma ./prisma
+# Catalog data + importer (run after deploys when the catalog changes: node scripts/import-catalog.mjs)
+COPY --from=build /app/data/catalog ./data/catalog
+COPY --from=build /app/scripts/import-catalog.mjs ./scripts/import-catalog.mjs
 # Listing photos (a named volume in production); the node user must own it so uploads can be written
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node

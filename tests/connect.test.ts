@@ -191,7 +191,7 @@ test("every website text link starts with the Junkyard Used Parts greeting", () 
   assert.equal(withGreeting("Hi Junkyard Used Parts, I'm ordering"), "Hi Junkyard Used Parts, I'm ordering");
   assert.equal(withGreeting(""), "Hi Junkyard Used Parts, ");
   assert.equal(decodeURIComponent(SMS_HREF.split("body=")[1]), "Hi Junkyard Used Parts, ");
-  assert.match(smsWithBody("Hi, I have a question: "), /^sms:\+18478745972\?&body=Hi%20Junkyard%20Gold%2C%20I%20have%20a%20question/);
+  assert.match(smsWithBody("Hi, I have a question: "), /^sms:\+18479298958\?&body=Hi%20Junkyard%20Used%20Parts%2C%20I%20have%20a%20question/);
 });
 
 test("website texts are recognised; direct texts are not", () => {

@@ -12,9 +12,18 @@ export const dynamic = "force-dynamic";
 // code and collection pages; sitemaps 1..n hold product pages in chunks.
 const CHUNK = 40_000;
 
+// The sitemap routes are fixed when the app is built (there's no database then), so enough slots are
+// reserved for up to MAX_FILES * CHUNK products; unused ones are empty. robots.txt lists only the ones in use.
+const MAX_FILES = 6;
+
 export async function generateSitemaps() {
+  return Array.from({ length: MAX_FILES + 1 }, (_, id) => ({ id }));
+}
+
+/** Sitemap ids that actually hold URLs right now (for robots.txt). */
+export async function sitemapsInUse() {
   const n = await db.part.count({ where: { status: "available" } });
-  return Array.from({ length: Math.ceil(n / CHUNK) + 1 }, (_, id) => ({ id }));
+  return Array.from({ length: Math.min(MAX_FILES, Math.ceil(n / CHUNK)) + 1 }, (_, id) => ({ id }));
 }
 
 export default async function sitemap({ id }: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {

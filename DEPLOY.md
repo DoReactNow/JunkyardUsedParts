@@ -1,86 +1,79 @@
-# Deploying junkyardgold.com
+# Deploying junkyardusedparts.com (Hostinger VPS)
 
-Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`):
+Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) runs on the **self-hosted runner on the VPS**
+(`jup-vps`, labels `self-hosted, jup`, user `ghrunner`, installed as a service in `/home/ghrunner/actions-runner`).
+It uses no GitHub Actions minutes, and the repo can stay private.
 
-1. **Quality check**: lint, typecheck, and a full build that applies the database migrations to a throwaway Postgres.
-2. **Build**: Docker image → `ghcr.io/doreactnow/junkyard_gold:latest` and `:<commit sha>`.
-3. **Deploy** (only when the repo variable `DEPLOY_ENABLED` is `true`): over SSH to the VPS, in `/opt/junkyard_gold`:
-   back up the database → (first time only) move v1's files into `_v1_archive_<date>/` → write `.env` from
-   GitHub secrets → pull the image → `docker compose -f docker-compose.prod.yml up -d --remove-orphans` →
-   wait for `/api/health`.
+1. **Quality check**: lint, typecheck and tests in a throwaway `node:22` container.
+2. **Build**: `docker build` on the VPS → local image `junkyardusedparts:<commit sha>` (no registry).
+3. **Deploy** (only when the repository variable `DEPLOY_ENABLED` is `true`), in `/opt/junkyard_used_parts`:
+   database backup → write `.env` from GitHub secrets → `docker compose -f docker-compose.prod.yml up -d`
+   → wait for `/api/health` → import the catalog if `data/catalog/*.gz` changed since the last deploy
+   → keep the 3 newest images for rollback.
 
-The app container runs `prisma migrate deploy` on start, then the site. It also sends queued texts every
-minute and keeps the RingCentral webhook alive, so there is no separate worker or cron.
+The stack is its own Docker Compose project (`junkyard_used_parts`: containers `jup_app` + `db`, volumes for the
+database and uploads), next to Junkyard Gold on the same VPS without touching it. HTTPS comes from the Traefik
+proxy already on the VPS (network `root_default`, entrypoint `websecure`, resolver `mytlschallenge`).
 
-## How it replaces v1
+## One-time setup
 
-| | v1 | v2 |
-|---|---|---|
-| Containers | `web` (nginx) + `api` (Express) + `db` | `app` (Next.js) + the **same** `db` |
-| Database | Postgres 16, db `junkyard`, volume `junkyard_gold_pgdata` | same container, volume and password; v2's tables live in schema `app`, v1's old tables stay untouched in `public` |
-| Traefik | network `root_default`, entrypoint `websecure`, resolver `mytlschallenge`, www → apex | identical (router `jg-app`) |
-| Opt-outs | `public.optouts` | copied into v2 automatically by a migration |
+### 1. DNS
+A records for `junkyardusedparts.com` and `www` → `82.29.165.21`. Traefik gets the Let's Encrypt certificate on the first visit.
 
-`--remove-orphans` stops and removes v1's `web` and `api` containers in the same step that starts v2, so
-the switch takes a few seconds. v1's files are **moved**, never deleted, into `/opt/junkyard_gold/_v1_archive_<date>/`.
+### 2. Runner (done 2026-12-11)
+As root: create user `ghrunner` (in the `docker` group), give it `/opt/junkyard_used_parts`, then as `ghrunner`
+download and configure the runner from repo Settings → Actions → Runners → New self-hosted runner with
+`--labels jup`, and install it as a service with `./svc.sh install ghrunner && ./svc.sh start` (as root).
+If it ever shows Offline: `cd /home/ghrunner/actions-runner && ./svc.sh status` / `./svc.sh start`.
 
-## GitHub settings (Settings → Secrets and variables → Actions)
-
-**Secrets**
-
+### 3. GitHub secrets (Settings → Secrets and variables → Actions → Secrets)
 | Secret | Required | Value |
 |---|---|---|
-| `VPS_HOST` | yes | server IP or hostname |
-| `VPS_USER` | yes | SSH user that can run `docker` and write `/opt/junkyard_gold` |
-| `VPS_SSH_KEY` | yes | private key of a deploy key (public half in that user's `~/.ssh/authorized_keys`) |
-| `GHCR_TOKEN` | yes | GitHub token with `write:packages` + `read:packages` (same as JD CRM) |
-| `DB_PASSWORD` | yes | **the same `DB_PASSWORD` as v1's `/opt/junkyard_gold/.env`** — the existing database was created with it |
+| `DB_PASSWORD` | yes | new random password for JUP's own database: `openssl rand -hex 24` |
 | `ADMIN_PASSWORD` | yes | staff inbox login at `/admin` |
 | `SESSION_SECRET` | yes | `openssl rand -hex 32` |
-| `ANTHROPIC_API_KEY` | for AI drafts | console.anthropic.com |
-| `RINGCENTRAL_CLIENT_ID` | for texting | RingCentral app (see below) |
-| `RINGCENTRAL_CLIENT_SECRET` | for texting | |
-| `RINGCENTRAL_JWT` | for texting | JWT credential of the user that owns 847-874-5972 |
+| `RINGCENTRAL_CLIENT_ID` / `_CLIENT_SECRET` / `_JWT` | for texting | RingCentral app with JWT auth for the user that owns (847) 929-8958 |
 | `RINGCENTRAL_WEBHOOK_TOKEN` | for texting | `openssl rand -hex 24` |
-| `SMTP_PASS` | for email alerts | Google app password for junkyardgoldinc@gmail.com |
-| `STRIPE_SECRET_KEY` | for online payments | |
-| `STRIPE_WEBHOOK_SECRET` | for online payments | |
-| `STAFF_ALERT_PHONE` | optional | staff cell for a text on every new lead, e.g. `+19045550100` |
-| `CONNECT_LEAD_WEBHOOK_URL` | optional | Connect lead sync URL from Connect; empty = off (see [CONNECT_INTEGRATION.md](CONNECT_INTEGRATION.md)) |
-| `CONNECT_LEAD_SECRET` | optional | shared secret from Connect for this site (64 hex characters) |
+| `SMTP_PASS` | for email alerts | app password of the mailbox in `SMTP_USER` |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | for online payments | Stripe dashboard |
+| `ANTHROPIC_API_KEY` | optional | AI-drafted replies in the inbox |
+| `STAFF_ALERT_PHONE` | optional | staff cell texted on every new lead, e.g. `+19045550100` |
+| `CONNECT_LEAD_WEBHOOK_URL` / `CONNECT_LEAD_SECRET` | optional | Connect lead sync (see CONNECT_INTEGRATION.md) |
 
-Anything optional left empty runs in demo mode (texts show as "simulated" in the inbox, template drafts,
-"Buy Now" asks the customer to text/call). Fixed settings (domain, Traefik names, texting number, Gmail host)
-are written by the workflow itself.
+Anything optional left empty runs in demo mode (texts simulated in the inbox, no emails, "Buy" asks the
+customer to call or text). Use secrets made of letters, numbers, `-` and `_` (avoid `$`, quotes, backticks).
 
-Use secrets made of letters, numbers, `-` and `_` (what `openssl rand -hex` gives you). Avoid `$`,
-quotes and backticks: they can break the shell that writes `.env`.
+### 4. GitHub variables (same page → Variables)
+| Variable | Value |
+|---|---|
+| `DEPLOY_ENABLED` | `true` (add last, when you're ready to go live) |
+| `SMTP_USER` | mailbox that sends lead alerts, e.g. `support@junkyardusedparts.com` |
+| `SMTP_HOST` / `SMTP_PORT` | only if not Gmail (`smtp.gmail.com` / `587`); Hostinger email: `smtp.hostinger.com` / `465` |
+| `NOTIFY_TO` | who receives lead alerts (default `support@junkyardusedparts.com`) |
+| `STAFF_NAMES` | optional, comma-separated staff names for lead assignment |
+| `GTM_ID` | optional Google Tag Manager container for this site (`GTM-XXXXXXX`) |
+| `REVIEW_URL` | optional Google review link for post-sale review texts |
+| `TRAEFIK_NETWORK` / `TRAEFIK_ENTRYPOINT` / `TRAEFIK_CERTRESOLVER` | only if your Traefik setup differs from the defaults above |
 
-**Variable**: `DEPLOY_ENABLED` = `true` — add it when you're ready for the first switch.
+### 5. Go live
+Actions → "Build & Deploy Junkyard Used Parts" → **Run workflow** (or push to `main`). When it's green, open
+https://junkyardusedparts.com and https://junkyardusedparts.com/admin. The first deploy also loads the full catalog.
 
-## First switch, step by step
+## Everyday updates
+Every push to `main` deploys automatically. To refresh the catalog: re-run the scrape + normalize scripts locally
+(README), commit the new `data/catalog/*.gz`, push. The deploy notices the change and re-imports (about a minute;
+product URLs stay the same, removed units are marked sold). To force a re-import: **Run workflow** with
+"Re-import the catalog" ticked.
 
-1. On the VPS, note v1's database password: `grep DB_PASSWORD /opt/junkyard_gold/.env` → save it as the `DB_PASSWORD` secret.
-2. Add the deploy key: generate `ssh-keygen -t ed25519 -f jg_deploy -N ""`, append `jg_deploy.pub` to
-   `~/.ssh/authorized_keys` of `VPS_USER`, paste `jg_deploy` (private) into `VPS_SSH_KEY`.
-3. Add the other secrets above, then the variable `DEPLOY_ENABLED=true`.
-4. Actions → "Build & Deploy Junkyard Gold" → **Run workflow** (or push to `main`).
-5. When it's green, open https://junkyardgold.com/admin, sign in, and upload the sales sheet at
-   `/admin/parts` (the listings are not in the repo, on purpose).
-
-**Rollback**: on the VPS set `IMAGE_TAG=<older commit sha>` in `.env` and run
-`docker compose -f docker-compose.prod.yml up -d app`. Database backups are in `/opt/junkyard_gold/backups/`.
-To go back to v1 entirely: `docker compose -f docker-compose.prod.yml down` (keeps the volume), then
-`docker compose up -d --build` inside the `_v1_archive_*` folder.
+## Rollback and backups
+On the VPS (`docker images junkyardusedparts` lists the kept versions): set `IMAGE_TAG=<older commit sha>` in `/opt/junkyard_used_parts/.env`, then
+`docker compose -f docker-compose.prod.yml up -d app`. Database backups (last 14 deploys) are in
+`/opt/junkyard_used_parts/backups/`. Logs: `docker logs -f jup_app`.
 
 ## RingCentral setup (once)
-
-1. developers.ringcentral.com → Console → **Create App** → REST API App, server-side, **JWT auth flow**.
-   Permissions: **SMS**, **Read Messages**, **Webhook Subscriptions**.
-2. In the same console create a **JWT credential** for the RingCentral user that owns 847-874-5972.
-3. Check that 847-874-5972 is SMS-enabled for that user (phone number features include "SmsSender").
-4. In the RingCentral Admin Portal, register the number for business texting (TCR / 10DLC). Use the
-   site's `/terms` and `/privacy` pages; the consent checkbox wording is in `src/lib/consent.ts`.
-5. Put the client ID, secret, JWT and a webhook token in GitHub secrets and deploy. Within a minute of
-   starting, the app creates the webhook subscription for incoming texts (log line `[ringcentral] subscription … created`)
-   and renews it automatically.
+1. developers.ringcentral.com → Console → Create App → REST API App, server-side, **JWT auth flow**,
+   permissions **SMS**, **Read Messages**, **Webhook Subscriptions**.
+2. Create a JWT credential for the RingCentral user that owns (847) 929-8958, and check the number is SMS-enabled.
+3. Register the number for business texting (10DLC) using the site's `/terms` and `/privacy` pages; the consent
+   wording is in `src/lib/consent.ts`.
+4. Add the secrets and deploy. The app creates and renews the incoming-text webhook itself.

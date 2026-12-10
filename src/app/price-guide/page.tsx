@@ -6,7 +6,7 @@ import { BUSINESS } from "@/lib/business";
 import { codeName, codePath, codesFor } from "@/lib/codes";
 import { PageHero, PageShell } from "@/components/site-chrome";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic"; // reads the database; nothing to prerender at build time
 export const metadata: Metadata = {
   title: "Used Engine & Transmission Price Guide",
   description: "What used engines and transmissions cost, from our live inventory: price ranges by make and by engine or transmission code, updated hourly.",

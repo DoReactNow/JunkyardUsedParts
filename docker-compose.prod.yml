@@ -1,5 +1,4 @@
 # Production stack on the VPS: /opt/junkyard_used_parts .
-# The database service, volume and credentials are the same as v1, so the existing Postgres data is kept.
 name: junkyard_used_parts
 
 services:
@@ -19,7 +18,8 @@ services:
     networks: [internal]          # private: not reachable from Traefik or the internet
 
   app:
-    image: ghcr.io/doreactnow/junkyard_used_parts:${IMAGE_TAG:-latest}
+    image: ${IMAGE_NAME:-ghcr.io/doreactnow/junkyardusedparts}:${IMAGE_TAG:-latest}
+    pull_policy: never            # built on the VPS by the self-hosted runner
     container_name: jup_app
     restart: unless-stopped
     depends_on:
@@ -33,7 +33,6 @@ services:
       start_period: 60s
       retries: 3
     environment:
-      # v2 keeps its tables in the "app" schema; v1's old tables stay untouched in "public"
       DATABASE_URL: postgresql://junkyard:${DB_PASSWORD}@db:5432/junkyard?schema=app
       DATABASE_URL_UNPOOLED: postgresql://junkyard:${DB_PASSWORD}@db:5432/junkyard?schema=app
       UPLOAD_DIR: /app/uploads

@@ -12,7 +12,7 @@ import { Reveal } from "@/components/reveal";
 import { VinBar } from "@/components/vin-bar";
 import { CameraIcon, ChatIcon, PhoneIcon, ReturnIcon, SearchIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 
-export const revalidate = 1800;
+export const dynamic = "force-dynamic"; // reads the database; nothing to prerender at build time
 
 const PROCESS = [
   { t: "VIN verification", d: "Your VIN is checked against the unit's engine code, drivetrain and options before we confirm the order." },

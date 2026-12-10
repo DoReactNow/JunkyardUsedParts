@@ -5,7 +5,7 @@ import { ADDRESS_LINE, BUSINESS, TEL_HREF, smsWithBody } from "@/lib/business";
 import { PageHero, PageShell } from "@/components/site-chrome";
 import { ChatIcon, PhoneIcon } from "@/components/icons";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic"; // reads the database; nothing to prerender at build time
 export const metadata: Metadata = {
   title: "About Us",
   description: `${BUSINESS.name} sells inspected used engines and transmissions from ${BUSINESS.city}, ${BUSINESS.state}: VIN-matched, ${BUSINESS.warrantyAdj} warranty, free shipping to repair shops.`,

@@ -9,3 +9,6 @@ data/private
 *.db
 docker-compose*.yml
 README.md
+data/aps-raw
+brand
+.claude

@@ -11,7 +11,7 @@ import { PartCard } from "@/components/part-card";
 import { FitFinder } from "@/components/fit-finder";
 import { ChatIcon, ShieldIcon, TruckIcon, SearchIcon } from "@/components/icons";
 
-export const revalidate = 1800;
+export const dynamic = "force-dynamic"; // reads the database; nothing to prerender at build time
 
 type Params = Promise<{ slug: string }>;
 type SP = Promise<{ year?: string; make?: string; sort?: string; page?: string }>;
