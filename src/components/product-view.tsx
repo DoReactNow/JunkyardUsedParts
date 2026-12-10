@@ -34,12 +34,12 @@ export type ProductViewProps = {
 };
 
 const INCLUDED: [string, string][] = [
-  ["Matched to your VIN", "A specialist checks your VIN before anything ships"],
-  ["Photos before you pay", "Text us and we'll send real photos of your unit"],
-  [`${BUSINESS.warrantyAdj} warranty`, "Against internal defects, in writing"],
-  [`${BUSINESS.replacementDays}-day replacement`, "A problem with the part? We pick it up and send a replacement at our cost, or refund you if we don't have one"],
-  ["Free delivery to shops", "In the lower 48 states. Home delivery is quoted by text"],
-  [`Delivered in ${BUSINESS.deliveryDays}`, "By freight, to all 50 states"],
+  ["VIN fitment check", "We confirm your VIN against this unit before it leaves the yard"],
+  ["Photos on request", "Text the stock number and we send pictures of this exact unit"],
+  [`${BUSINESS.warrantyAdj} parts warranty`, "Covers internal mechanical failure, with written terms"],
+  [`${BUSINESS.replacementDays}-day problem cover`, "Approved claims get pickup and a replacement at our cost, or a refund"],
+  ["Free freight to repair shops", `Anywhere in the ${BUSINESS.freeDeliveryArea}. Home delivery is quoted by text`],
+  [`Arrives in ${BUSINESS.deliveryDays}`, "Strapped on a pallet, tracked by text"],
 ];
 
 const STEPS: [string, string][] = [
@@ -53,15 +53,15 @@ const STEPS: [string, string][] = [
 
 function faqs(word: string): { q: string; a: string; href: string; link: string }[] {
   return [
-    { q: `Will this ${word} fit my vehicle?`, a: `We match every order to your VIN, not just the year and model, before it ships. Use the free check on this page, or text your VIN to ${BUSINESS.smsDisplay}.`, href: "/our-process", link: "How we match parts" },
-    { q: "Can I see photos before I buy?", a: "Yes. Text us and we'll send real photos of your unit before you pay. The photos on this page are examples unless they're labeled otherwise.", href: "/our-process", link: "Our process" },
-    { q: "What does the warranty cover?", a: `For ${BUSINESS.warranty} from the day you receive it, we cover internal mechanical defects that keep the part from working as designed. Labor, towing, fluids and bolt-on accessories aren't covered.`, href: "/warranty", link: "Full warranty" },
-    { q: "How do I keep the warranty valid?", a: "Have a qualified mechanic install the part, replace the fluids and filters at installation and keep the receipts. Don't take the part apart without our written approval.", href: "/warranty", link: "Warranty requirements" },
-    { q: "How much is delivery, and how long does it take?", a: `Delivery to a repair shop in the lower 48 states is free. Home delivery, and delivery to Alaska and Hawaii, is quoted by text before the part ships. Delivery usually takes ${BUSINESS.deliveryDays}. We ship every order and don't offer pickup.`, href: "/shipping-returns", link: "Shipping details" },
-    { q: "What should I do on delivery day?", a: "Inspect the shipment when it arrives and note any visible damage on the delivery receipt before you sign.", href: "/shipping-returns", link: "Shipping details" },
-    { q: "What if there's a problem with it?", a: `Tell us within ${BUSINESS.replacementDays} days of delivery. We pick up the part and send you a replacement at our cost. If we don't have a replacement, we refund you.`, href: "/shipping-returns", link: "Return policy" },
-    { q: "What if I change my mind?", a: "All sales are final unless something goes wrong with the part. We don't offer change-of-mind returns, so check the fit and ask for photos before you pay.", href: "/shipping-returns", link: "Return policy" },
-    { q: `What comes with the ${word}?`, a: "What's attached can vary by donor vehicle, so text us your unit's reference and we'll confirm it before you pay.", href: "/contact", link: "Contact us" },
+    { q: `How do I know this ${word} fits?`, a: `Give us your VIN at checkout or text it to ${BUSINESS.smsDisplay}. We read the factory engine code, drivetrain and options from it and confirm the match before shipping. The free check on this page gives you a first answer right away.`, href: "/our-process", link: "How it works" },
+    { q: "Are the photos of this exact unit?", a: "The photo on this page is an example. Text us the stock number and we'll send pictures of the actual unit before you pay.", href: "/our-process", link: "How it works" },
+    { q: "What does the warranty cover?", a: `For ${BUSINESS.warranty} from delivery, internal mechanical failures that stop the part working as designed. Labor, towing, fluids and external bolt-on parts are not covered.`, href: "/warranty", link: "Full warranty terms" },
+    { q: "What do I need to do to keep the warranty?", a: "Use a professional installer, replace fluids and filters at installation, fix whatever caused the old unit to fail, keep your receipts, and ask us before anyone opens the part up.", href: "/warranty", link: "Warranty requirements" },
+    { q: "What does shipping cost?", a: `Nothing to a repair shop in the ${BUSINESS.freeDeliveryArea}. Home delivery and Alaska or Hawaii are quoted by text before shipping. Most orders arrive in ${BUSINESS.deliveryDays}.`, href: "/shipping-returns", link: "Shipping policy" },
+    { q: "What should I check on delivery?", a: "Inspect the pallet and part before the driver leaves, and write any damage on the receipt before you sign.", href: "/shipping-returns", link: "Delivery checklist" },
+    { q: "What if the part is faulty?", a: `Tell us within ${BUSINESS.replacementDays} days of delivery. Once approved, we collect it and send a replacement at our cost, or refund you if none is available.`, href: "/warranty-claim", link: "Start a claim" },
+    { q: "Can I return it if I don't need it anymore?", a: "No, sales are final unless the part has a covered problem. That's why we confirm the fit and offer photos before you buy.", href: "/shipping-returns", link: "Returns policy" },
+    { q: `What's attached to the ${word}?`, a: "That varies with the donor vehicle. Text us the stock number and we'll tell you exactly what's on this unit.", href: "/contact", link: "Contact us" },
   ];
 }
 
@@ -159,7 +159,7 @@ export function ProductView(p: ProductViewProps) {
                   <div>
                     <div className="eyebrow">Priced by a specialist</div>
                     <h2 className="font-serif mt-2 text-[1.8rem] leading-none">We&apos;ll text you your options</h2>
-                    <p className="mt-2.5 text-[14px] leading-relaxed text-steel">Send your VIN and we&apos;ll reply with mileage and price options from our {BUSINESS.networkSize} network.</p>
+                    <p className="mt-2.5 text-[14px] leading-relaxed text-steel">Send your VIN and we&apos;ll text you the units that fit, each with mileage and a delivered price.</p>
                     <div className="mt-4 flex flex-wrap gap-2.5">
                       <a href={smsWithBody(sms)} className="btn-gold !h-11 text-sm"><ChatIcon className="size-3.5" /> Text {BUSINESS.smsDisplay}</a>
                       <a href={TEL_HREF} className="btn-ghost !h-11 text-sm"><PhoneIcon className="size-3.5" /> Call</a>
@@ -201,8 +201,8 @@ export function ProductView(p: ProductViewProps) {
             <a href={smsWithBody(sms)} className="flex items-center gap-4 rounded-2xl bg-ink p-5 text-white transition hover:bg-ink-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-2"><CameraIcon /></span>
               <span className="text-[14px] text-white/70">
-                <b className="block text-white">See your unit before you buy</b>
-                Text us and we&apos;ll send real photos.
+                <b className="block text-white">Want to see this exact unit?</b>
+                Text the stock number and we&apos;ll send photos.
               </span>
               <span className="ml-auto text-gold-2" aria-hidden>→</span>
             </a>

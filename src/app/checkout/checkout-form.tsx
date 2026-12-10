@@ -257,7 +257,7 @@ export function CheckoutForm({
             <div>
               <p className="eyebrow text-gold-dark">Step 1</p>
               <h2 className="font-serif text-[1.85rem] leading-tight text-ink">Part Information</h2>
-              <p className="mt-0.5 text-sm text-steel">Confirm the unit and the vehicle it&apos;s going into.</p>
+              <p className="mt-0.5 text-sm text-steel">Check the unit, then tell us which vehicle it&apos;s for.</p>
             </div>
           </div>
 
@@ -352,7 +352,7 @@ export function CheckoutForm({
             <div>
               <p className="eyebrow text-gold-dark">Step 2</p>
               <h2 className="font-serif text-[1.85rem] leading-tight text-ink">Shipping Address</h2>
-              <p className="mt-0.5 text-sm text-steel">Where should we freight-deliver your part?</p>
+              <p className="mt-0.5 text-sm text-steel">Where should the freight truck deliver?</p>
             </div>
           </div>
 
@@ -434,7 +434,7 @@ export function CheckoutForm({
                     <span>Residential</span>
                     <span className="text-steel font-bold">Quoted</span>
                   </div>
-                  <span className="mt-1 block text-xs text-steel">We confirm delivery cost by phone</span>
+                  <span className="mt-1 block text-xs text-steel">Delivery cost texted to you first</span>
                 </button>
               </div>
             </div>

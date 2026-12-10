@@ -58,10 +58,10 @@ export function DeliveryChoices() {
 }
 
 const BUY_STEPS = [
-  { i: <SearchIcon className="size-5" />, t: "Find your exact spec", d: "Choose year, make, model, part and spec. Each priced option shows its mileage and warranty." },
-  { i: <CheckIcon className="size-5" />, t: "Check the fit for free", d: "Enter your VIN on the product page. A specialist checks it again before anything ships." },
-  { i: <CameraIcon className="size-5" />, t: "See real photos", d: "Text us your unit's reference and we'll send photos before you pay." },
-  { i: <TruckIcon className="size-5" />, t: "Pick where it goes", d: `Free to your repair shop, or to your home by quote. Usually delivered in ${BUSINESS.deliveryDays}.` },
+  { i: <SearchIcon className="size-5" />, t: "Find your exact spec", d: "Pick your vehicle and spec. Every unit lists its donor mileage, price and warranty up front." },
+  { i: <CheckIcon className="size-5" />, t: "Check the fit for free", d: "Run your VIN through the check on any product page; we confirm it again before shipping." },
+  { i: <CameraIcon className="size-5" />, t: "See real photos", d: "Send us the stock number and we'll text pictures of that exact unit." },
+  { i: <TruckIcon className="size-5" />, t: "Pick where it goes", d: `Free freight to a repair shop, or home delivery by quote. Most orders arrive in ${BUSINESS.deliveryDays}.` },
 ];
 
 /** Answers "can I do this without calling?" on the homepage. */
@@ -70,8 +70,8 @@ export function BuyOnline() {
     <section className="bg-paper">
       <div className="mx-auto max-w-7xl px-4 py-20 md:px-6">
         <div className="max-w-2xl">
-          <div className="eyebrow">No phone call needed</div>
-          <h2 className="font-serif mt-3 text-[2.8rem] leading-[1.02] sm:text-[3.4rem]">Everything you need to decide is right here.</h2>
+          <div className="eyebrow">Order online, your way</div>
+          <h2 className="font-serif mt-3 text-[2.8rem] leading-[1.02] sm:text-[3.4rem]">All the facts up front. No sales pitch.</h2>
         </div>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BUY_STEPS.map((s) => (

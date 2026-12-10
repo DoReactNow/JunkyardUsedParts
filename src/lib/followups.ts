@@ -28,17 +28,17 @@ export async function startLeadTexts(opts: { conversationId: string; name: strin
     kind: "instant",
     at: now,
     body:
-      `Hi ${first}, this is ${BUSINESS.name} in Bradenton, FL. We got your request${opts.vehicle ? ` for your ${opts.vehicle}` : ""}. ` +
+      `Hi ${first}, thanks for contacting ${BUSINESS.name}. Your request${opts.vehicle ? ` for the ${opts.vehicle}` : ""} is in. ` +
       (isTextingNow(sendAt)
-        ? "A parts specialist is checking stock now and will text you options shortly."
-        : `We answer texts ${BUSINESS.textHours} and a parts specialist will text you options as soon as we're back at 10 AM ET.`) +
+        ? "We're matching units to your vehicle now and will text your options in a few minutes."
+        : `Our team is offline right now; we'll text your options when we're back at 10 AM ET (we reply ${BUSINESS.textHours.toLowerCase()}).`) +
       " Reply STOP to opt out.",
   });
 
   const follow = [
-    { kind: "followup1", delay: 3 * H, body: `${hi} still looking for ${a} ${part} for your ${vehicle}? I can confirm exact price and availability. Just reply with your VIN, or call ${phone}.` },
-    { kind: "followup2", delay: 1 * D, body: `${hi} quick follow-up on your ${vehicle} ${part} quote from ${BUSINESS.name}. Happy to answer questions or send photos of the actual unit. Just reply here.` },
-    { kind: "followup3", delay: 3 * D, body: `${hi} last note from ${BUSINESS.name} about your ${vehicle} ${part}. If you still need it, reply here or call ${phone}. Reply STOP to opt out.` },
+    { kind: "followup1", delay: 3 * H, body: `${hi} do you still need ${a} ${part} for the ${vehicle}? Reply with your VIN and I'll confirm the right unit and a delivered price, or call ${phone}.` },
+    { kind: "followup2", delay: 1 * D, body: `${hi} checking in from ${BUSINESS.name} on your ${vehicle} ${part}. Want photos of the unit or have a question about fit or shipping? Just reply.` },
+    { kind: "followup3", delay: 3 * D, body: `${hi} this is our last reminder about the ${vehicle} ${part} from ${BUSINESS.name}. If you still need one, reply here or call ${phone}. Reply STOP to opt out.` },
   ];
   for (const f of follow) {
     await queueText({ conversationId: opts.conversationId, kind: f.kind, body: f.body, at: new Date(now.getTime() + f.delay) });
@@ -80,8 +80,8 @@ export async function queueReviewRequest(conversationId: string) {
     kind: REVIEW_KIND,
     at: new Date(Date.now() + REVIEW_DELAY),
     body:
-      `Hi${first ? ` ${first}` : ""}, thanks for your order from ${BUSINESS.name}. If you have a minute, a Google review helps a small business a lot: ${url} ` +
-      "If anything isn't right with your part, just reply here and we'll take care of it. Reply STOP to opt out.",
+      `Hi${first ? ` ${first}` : ""}, thank you for buying from ${BUSINESS.name}. Would you leave us a quick Google review? It really helps: ${url} ` +
+      "Any problem with your part, reply here and we'll sort it out. Reply STOP to opt out.",
   });
 }
 

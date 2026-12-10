@@ -126,7 +126,7 @@ export function QuoteForm({
       </div>
       <label className="block">
         <span className={`mb-1 block text-xs font-semibold uppercase ${label}`}>Anything else? (optional)</span>
-        <input name="notes" className="field" placeholder="ZIP code for shipping, drivetrain, part number…" />
+        <input name="notes" className="field" placeholder="Shipping ZIP, 2WD/4WD, mileage preference…" />
       </label>
       <label className={`flex items-start gap-2.5 text-xs leading-snug ${dark ? "text-white/65" : "text-steel"}`}>
         <input type="checkbox" name="smsConsent" className="mt-0.5 size-4 shrink-0 accent-gold" />

@@ -91,7 +91,7 @@ export default async function PartsPage({ searchParams }: { searchParams: SP }) 
           </div>
           <div className="rounded-[22px] bg-ink p-6 text-white">
             <div className="font-serif text-[1.6rem] leading-none">Not finding it?</div>
-            <p className="mt-2 text-sm leading-relaxed text-white/60">Text us your VIN. We check our whole supplier network, not just what&apos;s listed here.</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/60">Only part of what we can source is listed. Text your VIN and we&apos;ll search further for you.</p>
             <a href={smsWithBody(smsText)} className="btn-gold mt-5 w-full text-sm">
               <ChatIcon /> Text your VIN
             </a>
@@ -120,7 +120,7 @@ export default async function PartsPage({ searchParams }: { searchParams: SP }) 
                         <span className="font-serif text-[2.2rem] leading-none text-gold-light">
                           {money(estimate.low)}–{money(estimate.high)}
                         </span>
-                        <span className="text-[12.5px] text-white/45">estimate from similar parts we&apos;ve sold</span>
+                        <span className="text-[12.5px] text-white/45">estimate based on similar listed units</span>
                       </div>
                     )}
                     <div className="mt-7 flex flex-wrap gap-3">

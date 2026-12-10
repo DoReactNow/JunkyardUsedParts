@@ -114,7 +114,7 @@ function FitmentFacts({ kind, make, model, year, years, codes }: { kind: Kind; m
             {digit
               ? `On the ${vehicle}, the ${digit} character of the VIN identifies the engine, so your VIN tells us which one your vehicle left the factory with. `
               : "Your VIN tells us which engine your vehicle left the factory with. "}
-            <Link href="/guides/find-your-engine-code-from-your-vin" className="font-semibold underline">How to find your engine code</Link>.
+            <Link href="/guides/vin-decoder-engine-code-lookup" className="font-semibold underline">How to find your engine code</Link>.
           </>
         ) : (
           <>The right transmission depends on the engine and drivetrain (4x2 or 4x4). Send us your VIN and we match the exact one before it ships.</>
@@ -177,15 +177,15 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
   const faq = [
     {
       q: `Will a used ${what} fit my vehicle?`,
-      a: `Enter or text us your VIN. We decode it and match the ${k.singular} to your exact engine size, drivetrain and options before anything ships.`,
+      a: `Send us your VIN with your order or before it. We read the factory engine code, drivetrain and options from it and confirm the ${k.singular} matches before it leaves our yard.`,
     },
     {
       q: `How much is a used ${what}?`,
-      a: `Our used ${what}s start at ${money(from)}. Each listing shows the price, mileage and the ${BUSINESS.warrantyAdj} warranty. Delivery to a repair shop in the lower 48 states is free; home delivery is quoted by text.`,
+      a: `Prices for a used ${what} currently start at ${money(from)}. Every unit is listed with its own donor mileage and price, and each includes a ${BUSINESS.warrantyAdj} warranty and free freight to a repair shop. Home delivery is priced by text before shipping.`,
     },
-    { q: "Can I see the actual part?", a: "Yes. Text us and we'll send photos of the exact unit before you pay." },
-    { q: "How long does delivery take?", a: `Usually ${BUSINESS.deliveryDays} from your order, by freight, to all 50 states.` },
-    { q: "What if there's a problem with it?", a: `Tell us within ${BUSINESS.replacementDays} days of delivery. We pick up the part and send a replacement at our cost, or refund you if we don't have one.` },
+    { q: "Can I get photos of the unit first?", a: "Yes. Text us the stock number and we'll send pictures of the actual unit you'd be buying." },
+    { q: "When will it arrive?", a: `Most freight deliveries arrive ${BUSINESS.deliveryDays} after ordering. We ship to all 50 states and text you tracking.` },
+    { q: "What happens if it's faulty?", a: `Report it within ${BUSINESS.replacementDays} days of delivery. For an approved claim we collect it and ship a replacement, freight paid by us, or refund you if none is available.` },
   ];
   const jsonLd = [
     {
@@ -223,8 +223,8 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
         <div className="min-w-0">
           <p className="max-w-3xl text-[16.5px] leading-relaxed text-ink/75">
             {vehicle
-              ? `Looking for a used ${what}? Every ${k.singular} below is matched to your VIN before it ships, comes with a ${BUSINESS.warrantyAdj} warranty, and we'll text you photos of the exact unit before you pay. Prices start at ${money(from)}.`
-              : `Quality used ${k.singular}s for cars, trucks and SUVs, delivered free to repair shops or to your home by quote. Pick your make below, or check your VIN to see what fits. Every ${k.singular} carries a ${BUSINESS.warrantyAdj} warranty.`}
+              ? `Shop used ${what}s with real donor mileage and upfront prices from ${money(from)}. We confirm the fit against your VIN before shipping, include a ${BUSINESS.warrantyAdj} warranty and ship free to your repair shop. Want to see the unit? Ask and we'll text photos.`
+              : `Inspected used ${k.singular}s for domestic, Asian and European cars, trucks and SUVs. Choose your make to narrow it down, or run your VIN through the fit check. Every used ${k.singular} has a ${BUSINESS.warrantyAdj} warranty and ships free to repair shops.`}
           </p>
 
           {facets && (
@@ -267,12 +267,12 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
           <div className="card p-5">
             <div className="eyebrow">Will it fit?</div>
             <h2 className="mt-1 font-display text-xl font-bold">Check your VIN</h2>
-            <p className="mb-3 text-sm text-steel">See which {k.singular}s fit your vehicle.</p>
+            <p className="mb-3 text-sm text-steel">Enter your VIN to see which {k.singular}s match.</p>
             <VinCheck partType={k.partType} />
           </div>
           <div className="rounded-2xl bg-ink p-5 text-white">
             <div className="font-display text-xl font-bold">Not finding it?</div>
-            <p className="mt-1 text-sm text-white/65">We check our partner network for anything not listed here.</p>
+            <p className="mt-1 text-sm text-white/65">Only part of what we can get is listed online. Send your VIN and we&apos;ll look further.</p>
             <a href={smsWithBody(`Hi, I need a used ${what}. My VIN is: `)} className="btn-gold mt-4 w-full text-sm">
               <ChatIcon /> Text {BUSINESS.smsDisplay}
             </a>

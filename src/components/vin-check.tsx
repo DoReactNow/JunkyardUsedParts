@@ -48,12 +48,12 @@ export function VinCheck({ partType, productSlug }: { partType?: string; product
           {busy ? "Checking…" : "Check VIN"}
         </button>
       </form>
-      <p className="mt-1.5 text-xs text-steel">Your VIN is on the driver-side dashboard, door jamb, registration or insurance card.</p>
+      <p className="mt-1.5 text-xs text-steel">Find it at the base of the windshield (driver side), on the door-jamb sticker or on your registration.</p>
 
       {result && (
         <div className="mt-4 rounded-lg border border-line bg-white p-4" aria-live="polite">
           {result.error || !result.vehicle ? (
-            <p className="text-sm text-bad">{result.error || "We couldn't read that VIN. Double-check it, or text it to us."}</p>
+            <p className="text-sm text-bad">{result.error || "That VIN didn't decode. Check the 17 characters, or text it to us and we'll look it up."}</p>
           ) : (
             <>
               <div className="text-xs font-semibold uppercase text-steel">Your vehicle</div>
@@ -64,8 +64,8 @@ export function VinCheck({ partType, productSlug }: { partType?: string; product
                   {fitsThis ? <CheckIcon className="mt-0.5 size-4 shrink-0" /> : null}
                   <span>
                     {fitsThis
-                      ? "Looks like a match for your vehicle. A specialist double-checks every order by VIN before it ships."
-                      : "We can't confirm this unit fits from the VIN alone. Leave your number and a specialist will text you the right one."}
+                      ? "Good news: this unit lines up with your vehicle. We still confirm every order against the full VIN before shipping."
+                      : "We can't be sure this unit fits from the VIN data alone. Leave your number and we'll text you the one that does."}
                   </span>
                 </div>
               )}
@@ -93,7 +93,7 @@ export function VinCheck({ partType, productSlug }: { partType?: string; product
 
               {!productSlug && others.length === 0 && (
                 <div className="mt-3 text-sm text-steel">
-                  <p>Nothing listed online for this exact vehicle yet, but our yard and partner network change daily.</p>
+                  <p>No online listing for this exact vehicle right now, but new units come in every day and more are available on request.</p>
                   {result.estimates && result.estimates.length > 0 && (
                     <ul className="mt-3 space-y-1.5 rounded-md bg-paper p-3 text-ink">
                       {result.estimates.map((e) => (
@@ -109,7 +109,7 @@ export function VinCheck({ partType, productSlug }: { partType?: string; product
               )}
 
               <div className="mt-4 border-t border-line pt-4">
-                <div className="mb-3 text-sm font-semibold">Get options, prices and real photos by text:</div>
+                <div className="mb-3 text-sm font-semibold">Get matching units, prices and photos by text:</div>
                 <QuoteForm defaultVin={vin} defaultPartType={partType || "Engine"} partSlug={productSlug} />
               </div>
             </>

@@ -9,9 +9,9 @@ import { partImages } from "@/components/part-card";
 import { TrackData } from "@/components/track-data";
 
 export const metadata: Metadata = {
-  title: "Secure Order Checkout | Junkyard Used Parts",
+  title: { absolute: "Checkout | Junkyard Used Parts" },
   description:
-    "Complete your auto part purchase at Junkyard Used Parts with our secure checkout process. Fitment is verified against your VIN before anything ships.",
+    "Place your order for a used engine or transmission. We confirm the fit against your VIN before it ships.",
   robots: { index: false, follow: false },
 };
 

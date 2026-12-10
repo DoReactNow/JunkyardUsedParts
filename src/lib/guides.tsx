@@ -4,253 +4,456 @@ import { BUSINESS } from "./business";
 
 export type Guide = { slug: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode };
 
-const Tip = ({ children }: { children: ReactNode }) => (
+const Note = ({ children }: { children: ReactNode }) => (
   <div className="my-6 rounded-2xl border border-gold/40 bg-gold-light/15 px-5 py-4 text-[15px] text-ink/80">{children}</div>
 );
 
 export const GUIDES: Guide[] = [
   {
-    slug: "used-engine-installation-checklist",
-    eyebrow: "Installation",
-    title: "Used engine pre-installation checklist",
-    description: "What your mechanic should check and replace before a used engine goes in, so it runs right and the warranty stays valid.",
+    slug: "replacement-engine-install-steps",
+    eyebrow: "Engine install",
+    title: "Installing a replacement engine: the steps that protect the part and the warranty",
+    description: "A step-by-step list for DIY installers and shops: checks on arrival, parts to swap, cooling and oil prep, first start and the paperwork to keep.",
     minutes: 6,
     body: (
       <>
         <p>
-          A used engine is only as good as its installation. Most failures in the first few weeks come from parts that were
-          reused from the old engine, not from the replacement itself. Go through this list with your mechanic before you
-          start the new engine.
+          When a replacement engine fails early, the cause is rarely the block or the internals. It&apos;s usually something carried
+          over from the old vehicle: a clogged radiator, a tired water pump, a dirty oil cooler or a sensor that was never right.
+          Work through these steps in order and you remove most of that risk.
         </p>
-        <h2>Before it goes in</h2>
+
+        <h2>1. Check the engine the day it arrives</h2>
+        <ol>
+          <li>Look the crate or pallet over before the driver leaves. Write any damage on the delivery receipt, then take photos.</li>
+          <li>Set the replacement next to the old engine if you can. Compare the engine code, displacement, intake, sensor locations and wiring connectors.</li>
+          <li>Confirm the code matches the one on your VIN. We match every unit to the VIN before it ships, but a second check costs nothing.</li>
+        </ol>
+
+        <h2>2. Decide what moves over and what gets replaced</h2>
+        <p>Used engines usually come as a long block or with some accessories attached. Plan the swap before you start:</p>
         <ul>
-          <li><b>Confirm the match.</b> Compare the engine code, displacement and options with your VIN and the old engine.</li>
-          <li><b>Inspect it on arrival.</b> Check the shipment for damage and note anything on the delivery receipt before you sign.</li>
-          <li><b>Transfer what&apos;s needed.</b> Move over sensors, brackets and accessories that differ, and replace gaskets you disturb.</li>
-          <li><b>Timing components.</b> On engines with a timing belt, replace the belt, tensioner and idler. It&apos;s cheap insurance.</li>
+          <li>Move over brackets, sensors and accessories that differ from the old engine.</li>
+          <li>Use new gaskets and seals anywhere you separate a joint: intake, exhaust manifold, valve covers if disturbed, oil pan if removed.</li>
+          <li>On a timing-belt engine, put in a new belt, tensioner and idler pulleys now. The labor is already half done.</li>
+          <li>Look at the motor mounts. A collapsed mount stresses everything around it.</li>
         </ul>
-        <h2>Cooling system</h2>
+
+        <h2>3. Get the cooling system right</h2>
+        <p>Heat kills more replacement engines than anything else, so this step gets the most attention.</p>
         <ul>
-          <li>Flush the radiator and heater core, or replace the radiator if the old engine overheated.</li>
-          <li>Install a new thermostat and consider a new water pump and hoses.</li>
-          <li>Fill with the coolant type your manufacturer specifies and bleed the air out.</li>
+          <li>Install a new thermostat. This is required for our warranty.</li>
+          <li>Flush the radiator and heater core. If the old engine overheated, replace the radiator rather than flushing it.</li>
+          <li>Replace the water pump and any soft, cracked or swollen hoses.</li>
+          <li>Fill with fresh coolant of the type the manufacturer calls for, then bleed every air pocket out of the system.</li>
         </ul>
-        <Tip>
-          <b>Overheating is the number-one way to ruin a good engine.</b> If the old engine failed from overheating, find and fix the
-          cause before the replacement goes in.
-        </Tip>
-        <h2>Oil and first start</h2>
+        <Note>
+          <b>Know why the old engine died.</b> If it was a failed fan, a leaking hose or a blocked radiator, that same fault will go after
+          the new engine. Fixing the original cause is a condition of our {BUSINESS.warrantyAdj} warranty.
+        </Note>
+
+        <h2>4. Oil and first start</h2>
         <ul>
-          <li>Install a new oil filter and fill with fresh oil of the correct grade.</li>
-          <li>Prime the oil system before the first start where the engine allows it.</li>
-          <li>Check for leaks, warning lights and unusual noises, then recheck all fluid levels after the first drive.</li>
+          <li>Install a new oil filter and fill with fresh oil in the grade the manufacturer specifies.</li>
+          <li>Build oil pressure before it fires, by disabling fuel or ignition and cranking, or with a pre-oiler.</li>
+          <li>On first start, watch the oil pressure and temperature gauges and listen for knocks or ticks.</li>
+          <li>Scan for trouble codes and fix sensor or wiring faults before the vehicle goes back on the road.</li>
         </ul>
-        <h2>Keep the paperwork</h2>
+
+        <h2>5. After the first drive</h2>
+        <ul>
+          <li>Let it cool, then recheck oil and coolant levels. Air works its way out and the coolant level often drops.</li>
+          <li>Look underneath for leaks at every joint you touched.</li>
+          <li>Many shops change the oil again after the first few hundred miles to flush out anything left from assembly.</li>
+        </ul>
+
+        <h2>6. File the paperwork</h2>
         <p>
-          Keep receipts for the installation, fluids and parts you replaced. Our {BUSINESS.warrantyAdj} warranty asks for proof of
-          a proper installation if you ever need to make a claim.
+          Keep the installer&apos;s invoice and receipts for the oil, filter, coolant and thermostat. A warranty claim needs them, and the
+          install has to be done by a licensed shop or an ASE-certified technician. The full terms are on our{" "}
+          <Link href="/warranty">warranty page</Link>.
         </p>
       </>
     ),
   },
   {
-    slug: "used-transmission-installation-checklist",
-    eyebrow: "Installation",
-    title: "Used transmission pre-installation checklist",
-    description: "Cooler lines, fluid, torque converter and programming: the steps that decide whether a used transmission lasts.",
+    slug: "replacement-transmission-install-steps",
+    eyebrow: "Transmission install",
+    title: "Installing a replacement transmission: a shop-floor checklist",
+    description: "Fitment, cooler-line flushing, torque converter seating, the right fluid and programming: what to do so a used transmission keeps shifting.",
     minutes: 5,
     body: (
       <>
         <p>
-          Transmissions are sensitive to contamination and fluid. Debris left in the cooler lines from the old unit is the most
-          common reason a replacement fails early. These are the steps that matter.
+          A used transmission can give years of service, but it won&apos;t survive dirty fluid. When the old unit failed, it almost
+          certainly sent metal and clutch material into the cooler and lines. If that debris reaches the replacement, it wears out
+          fast. Everything below is about keeping the new unit clean, seated and correctly filled.
         </p>
-        <h2>Before installation</h2>
+
+        <h2>Fitment checks</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>Why it matters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Transmission model and code</td>
+              <td>Same-year vehicles often used more than one transmission.</td>
+            </tr>
+            <tr>
+              <td>2WD, 4WD or AWD</td>
+              <td>Output shafts, tail housings and transfer case mounting differ.</td>
+            </tr>
+            <tr>
+              <td>Engine it bolts to</td>
+              <td>Bellhousing pattern and gearing are tied to the engine.</td>
+            </tr>
+            <tr>
+              <td>Connectors and sensors</td>
+              <td>Speed sensors and harness plugs vary between versions.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>We match each unit to your VIN before it ships. Compare it with the old transmission anyway before it goes under the vehicle.</p>
+
+        <h2>Clean the cooling circuit</h2>
         <ul>
-          <li><b>Confirm the match.</b> Check the transmission model, drive type (2WD, 4WD, AWD) and engine pairing against your VIN.</li>
-          <li><b>Flush the cooler and lines.</b> Or replace them. Never reuse a contaminated cooler.</li>
-          <li><b>Seat the torque converter fully.</b> A converter that isn&apos;t fully engaged can destroy the pump on startup.</li>
-          <li>Inspect the mounts, crossmember and wiring connectors, and replace damaged parts.</li>
+          <li>Flush the cooler and both cooler lines until the fluid runs clean. Our warranty requires it.</li>
+          <li>If the cooler is built into the radiator and won&apos;t flush clean, replace the radiator or add an external cooler.</li>
+          <li>Confirm flow through the lines after installation. A restricted cooler makes the transmission run hot.</li>
         </ul>
-        <h2>Fluid</h2>
-        <ul>
-          <li>Use exactly the fluid type your manufacturer specifies. The wrong fluid can cause slipping and harsh shifts.</li>
-          <li>Fill and check the level with the engine running and the transmission at operating temperature, following the factory procedure.</li>
-        </ul>
-        <Tip>
-          <b>Many modern transmissions need programming.</b> After installation, the transmission control module may need a relearn or
-          software update so it shifts correctly. Ask your shop to check.
-        </Tip>
-        <h2>Test drive</h2>
-        <ul>
-          <li>Check every gear, including reverse, and watch for slipping, flaring or delayed engagement.</li>
-          <li>Recheck the fluid level and look for leaks after the drive.</li>
-        </ul>
-        <h2>Keep the paperwork</h2>
+
+        <h2>Seat the torque converter</h2>
         <p>
-          Keep the installation invoice and fluid receipts. They&apos;re required for a warranty claim under our{" "}
-          {BUSINESS.warrantyAdj} warranty.
+          The converter has to engage the pump fully before the transmission goes in. On most units you&apos;ll feel it drop in two or
+          three distinct steps as you turn it. Once the case is bolted up, there should be a small gap between the converter and the
+          flexplate, and the converter should turn freely. Never use the bellhousing bolts to pull the transmission against the
+          engine. If it won&apos;t sit flush by hand, the converter isn&apos;t seated, and forcing it will break the pump.
         </p>
+
+        <h2>Fluid and filter</h2>
+        <ul>
+          <li>Install a new filter and use exactly the fluid the manufacturer specifies. A near match can cause slipping and harsh shifts.</li>
+          <li>Follow the factory fill procedure. Many newer units have no dipstick and are checked at a fill plug at a set temperature.</li>
+        </ul>
+
+        <h2>Programming and relearn</h2>
+        <p>
+          Many electronically controlled transmissions need a scan tool afterward: a software update for the control module, an
+          adaptive relearn, or both. Skip it and a good transmission can shift badly or set codes. Ask your shop to check before
+          the first road test.
+        </p>
+
+        <h2>Road test and paperwork</h2>
+        <ul>
+          <li>Drive through every gear, including reverse and manual ranges. Watch for flares, slips, late engagement or shudder.</li>
+          <li>Recheck the fluid level hot and look for leaks at the cooler lines and pan.</li>
+          <li>Keep the install invoice plus receipts for the fluid, filter and cooler-line flush. A claim under our {BUSINESS.warrantyAdj} warranty needs them.</li>
+        </ul>
       </>
     ),
   },
   {
-    slug: "find-your-engine-code-from-your-vin",
+    slug: "vin-decoder-engine-code-lookup",
     eyebrow: "Fitment",
-    title: "How to find your engine code from your VIN",
-    description: "Where to find your VIN, which digits tell you the model year and engine, and why it decides which part fits.",
+    title: "Reading your VIN: how to look up the engine code before you order",
+    description: "Where the 17-character VIN is printed, which positions give the year and engine, and how to double-check the engine before you buy a part.",
     minutes: 4,
     body: (
       <>
         <p>
-          Two vehicles of the same year and model can have different engines and transmissions. Your VIN (vehicle identification
-          number) tells us exactly which ones yours came with, so it&apos;s the most reliable way to get the right part.
+          The make, model and year don&apos;t pin down which engine your vehicle has. One pickup can come with three or four engines
+          and a couple of transmissions. The vehicle identification number (VIN) does, which is why we ask for it before quoting
+          anything.
         </p>
-        <h2>Where to find your VIN</h2>
+
+        <h2>Step 1: Find the VIN</h2>
+        <p>Every vehicle built since 1981 has a 17-character VIN. You can read it in any of these places:</p>
         <ul>
-          <li>The driver-side dashboard, visible through the bottom of the windshield.</li>
-          <li>The sticker on the driver&apos;s door jamb.</li>
-          <li>Your registration, title or insurance card.</li>
+          <li>A small plate on the dashboard, seen through the lower driver-side corner of the windshield.</li>
+          <li>The label on the driver&apos;s door frame.</li>
+          <li>Your title, registration or insurance card.</li>
         </ul>
-        <h2>What the digits mean</h2>
-        <ul>
-          <li><b>Digits 1–3</b> identify the manufacturer and country.</li>
-          <li><b>Digits 4–8</b> describe the vehicle: model, body, restraint system and, for many makes, the engine.</li>
-          <li><b>Digit 10</b> is the model year.</li>
-          <li><b>Digits 11–17</b> are the plant and serial number.</li>
-        </ul>
-        <Tip>
-          <b>For most Ford, GM and Chrysler vehicles, the 8th digit is the engine code.</b> Other makes put it elsewhere in digits
-          4–8. That&apos;s why our listings say things like &quot;VIN F, 8th digit&quot;.
-        </Tip>
-        <h2>The easy way</h2>
+        <p>The letters I, O and Q never appear in a VIN, so if you think you see one, it&apos;s a 1 or a 0.</p>
+
+        <h2>Step 2: Read the positions that matter</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Position</th>
+              <th>What it tells you</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1–3</td>
+              <td>Who built the vehicle and where</td>
+            </tr>
+            <tr>
+              <td>4–8</td>
+              <td>Model, body style, restraints and, on many makes, the engine</td>
+            </tr>
+            <tr>
+              <td>9</td>
+              <td>Check digit used to catch typos</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td>Model year</td>
+            </tr>
+            <tr>
+              <td>11</td>
+              <td>Assembly plant</td>
+            </tr>
+            <tr>
+              <td>12–17</td>
+              <td>Production serial number</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>The engine code</h3>
         <p>
-          Enter your VIN in the search on our home page. We decode it with the federal NHTSA database and show the parts that match
-          your engine. Or text your VIN to {BUSINESS.smsDisplay} and a specialist will confirm the exact match for you.
+          Ford, GM and Chrysler-family vehicles generally put the engine code in position 8. When a listing says &quot;8th digit
+          L&quot;, for example, that&apos;s the character it&apos;s matching. Many other makes spread engine information across
+          positions 4–8, so the character alone doesn&apos;t always tell you the engine. A decoder or a parts specialist fills in
+          the gap.
         </p>
+
+        <h3>The model year</h3>
+        <p>
+          Position 10 uses digits for 2001–2009 (1 through 9) and letters from 2010 on: A is 2010, B is 2011, and so on. The letters
+          I, O, Q, U and Z and the number 0 are skipped, so for example L is 2020, R is 2024 and T is 2026. The cycle repeats every 30
+          years, which is why A also meant 1980.
+        </p>
+
+        <h2>Step 3: Confirm it on the engine itself</h2>
+        <p>
+          If the vehicle has had an engine swap, the VIN describes the original, not what&apos;s under the hood now. The emissions
+          label under the hood lists the engine family and displacement, and many blocks have a code cast or stamped on them.
+          Compare them with the VIN before you order.
+        </p>
+
+        <Note>
+          <b>Let us do the decoding.</b> Text your VIN to {BUSINESS.smsDisplay} or call {BUSINESS.phoneDisplay}, and we&apos;ll
+          confirm the engine or transmission that fits before anything ships. You can also start with a{" "}
+          <Link href="/get-a-quote">quote request</Link>.
+        </Note>
       </>
     ),
   },
   {
-    slug: "used-vs-rebuilt-vs-remanufactured-engine",
-    eyebrow: "Buying",
-    title: "Used vs. rebuilt vs. remanufactured engines: which should you buy?",
-    description: "What each term means, how they differ in price, mileage and warranty, and when a used OEM engine is the smart choice.",
+    slug: "used-rebuilt-remanufactured-engine-differences",
+    eyebrow: "Buying advice",
+    title: "Used, rebuilt or remanufactured: comparing your engine replacement options",
+    description: "How the three kinds of replacement engine differ in what's done to them, cost and warranty, and how to choose for your vehicle and budget.",
     minutes: 5,
     body: (
       <>
         <p>
-          When an engine or transmission fails, you have three ways to replace it: a used unit pulled from another vehicle, a
-          rebuilt unit, or a remanufactured unit. They&apos;re often described as if they were the same thing. They aren&apos;t.
+          Sellers use these three words loosely, and the difference affects what you pay and what you get. Here&apos;s what each one
+          means, followed by a simple way to decide.
         </p>
-        <h2>Used (also called salvage or junkyard)</h2>
+
+        <h2>Side by side</h2>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Used</th>
+              <th>Rebuilt</th>
+              <th>Remanufactured</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>What&apos;s done to it</td>
+              <td>Removed from a donor vehicle and inspected, not opened up</td>
+              <td>Opened and repaired, with failed or worn parts replaced</td>
+              <td>Fully stripped, machined to factory spec, rebuilt with new wear parts</td>
+            </tr>
+            <tr>
+              <td>Who does the work</td>
+              <td>Salvage and recycling yards</td>
+              <td>Varies widely, often a local machine or repair shop</td>
+              <td>Usually a production facility</td>
+            </tr>
+            <tr>
+              <td>Typical cost</td>
+              <td>Lowest</td>
+              <td>Middle, depending on how much was replaced</td>
+              <td>Highest</td>
+            </tr>
+            <tr>
+              <td>Typical warranty</td>
+              <td>Shortest</td>
+              <td>Varies by builder</td>
+              <td>Longest</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Used engines in more detail</h2>
         <p>
-          A used engine is the original factory (OEM) engine from another vehicle, usually one that was wrecked. It isn&apos;t
-          taken apart. It&apos;s checked, matched to your vehicle and sold with its mileage. It&apos;s usually the lowest-cost option,
-          and because it&apos;s the same engine your vehicle left the factory with, fitment is straightforward when it&apos;s matched to
-          your VIN.
+          A used engine is the original factory (OEM) unit from another vehicle, very often one retired after a collision rather than
+          a mechanical failure. It has miles on it, and nobody has had it apart. You get factory parts and factory assembly, and when
+          it&apos;s matched to your VIN it bolts in the way the original did.
         </p>
-        <h2>Rebuilt</h2>
+
+        <h2>Why &quot;rebuilt&quot; needs a follow-up question</h2>
         <p>
-          A rebuilt engine has been taken apart and had its worn or broken parts replaced, often by a local shop. How much gets
-          replaced depends on who did the work, so two &quot;rebuilt&quot; engines can be very different. Ask exactly what was
-          replaced and what the warranty covers.
+          &quot;Rebuilt&quot; has no fixed standard. One shop may replace bearings, rings, gaskets and the oil pump. Another may only
+          fix the part that broke. Ask for a written list of what was replaced and whether any machining was done.
         </p>
-        <h2>Remanufactured</h2>
+
+        <h2>What remanufacturing adds</h2>
         <p>
-          A remanufactured engine is fully taken apart, cleaned, machined back to factory specifications and reassembled with new
-          wear parts, usually in a factory setting. It typically costs the most and comes with the longest warranty.
+          Remanufacturing brings every critical dimension back to factory tolerance and replaces every wear part as a matter of
+          course. That consistency is what you pay for. It makes the most sense on a newer or high-value vehicle you plan to keep for
+          a long time.
         </p>
-        <h2>How to choose</h2>
-        <ul>
-          <li><b>Budget and the vehicle&apos;s value.</b> On an older or higher-mileage vehicle, a used engine often makes the most sense, because the repair shouldn&apos;t cost more than the vehicle is worth.</li>
-          <li><b>Mileage.</b> A used engine with known, reasonable miles from a newer vehicle can outlast the rest of an older car.</li>
-          <li><b>Warranty.</b> Compare what&apos;s covered (internal parts, labor, freight) and for how long, not just the length.</li>
-          <li><b>Fitment.</b> Whatever you buy, match it to your VIN so the engine code, emissions equipment and sensors are right.</li>
-        </ul>
-        <Tip>
-          Every used engine and transmission we sell is an OEM unit matched to your VIN before it ships, with a{" "}
-          {BUSINESS.warrantyAdj} warranty and {BUSINESS.replacementDays}-day replacement at our cost. Text your VIN to{" "}
-          {BUSINESS.smsDisplay} for options.
-        </Tip>
+
+        <h2>Picking one</h2>
+        <ol>
+          <li><b>Start with what the vehicle is worth.</b> If a remanufactured engine costs close to the vehicle&apos;s value, a used engine is the practical repair.</li>
+          <li><b>Consider how long you&apos;ll keep it.</b> For a work truck you need back on the road this month, a used unit with sensible miles is often enough.</li>
+          <li><b>Read the warranty terms, not just the length.</b> Check who pays freight on a replacement and what voids the coverage.</li>
+          <li><b>Match by VIN either way.</b> Engine code, emissions equipment and sensors all have to line up.</li>
+        </ol>
+
+        <Note>
+          {BUSINESS.name} sells used OEM engines and transmissions, each matched to your VIN before it ships, with a{" "}
+          {BUSINESS.warrantyAdj} parts warranty. Text your VIN to {BUSINESS.smsDisplay} for priced options.
+        </Note>
       </>
     ),
   },
   {
-    slug: "used-engine-warranty-explained",
+    slug: "used-engine-transmission-warranty-guide",
     eyebrow: "Warranty",
-    title: "Used engine warranty explained: what's covered and what voids it",
-    description: "What a used engine or transmission warranty usually covers, the common exclusions, and the steps that keep your claim valid.",
+    title: "Used engine warranty: what it covers, what it doesn't, and how to make a claim",
+    description: "A plain explanation of a used engine or transmission warranty: what's covered, the usual exclusions, the install rules and what happens when you report a problem.",
     minutes: 5,
     body: (
       <>
         <p>
-          A used engine or transmission warranty protects you if the part itself is defective. It doesn&apos;t usually cover the
-          cost of installing it, and it can be voided by an installation that skips basic steps. Here&apos;s what to look for, using
-          our own {BUSINESS.warrantyAdj} warranty as the example.
+          A warranty on a used engine or transmission covers one thing: the part. It doesn&apos;t cover the cost of putting it in, and
+          it depends on the part being installed properly. Below is how ours works. Most used-part warranties follow a similar
+          pattern, so the same questions are worth asking anywhere.
         </p>
-        <h2>What&apos;s usually covered</h2>
+
+        <h2>Coverage at a glance</h2>
         <ul>
-          <li><b>Internal mechanical defects</b> that keep the part from working as designed.</li>
-          <li><b>Engines:</b> the block, heads, crankshaft and internal moving parts.</li>
-          <li><b>Transmissions:</b> the case and internal components.</li>
-          <li><b>Freight</b> to pick up a covered part and deliver its replacement. With us that&apos;s at our cost, within {BUSINESS.replacementDays} days.</li>
+          <li><b>Length:</b> {BUSINESS.warranty} on the part.</li>
+          <li><b>Covered:</b> internal mechanical defects in the engine or transmission you received.</li>
+          <li><b>Not covered:</b> labor, fluids, towing and any other cost of removing or installing the part.</li>
+          <li>
+            <b>Early problems:</b> if you report a covered problem within {BUSINESS.replacementDays} days of delivery, we pick up the
+            unit and send a replacement at our cost. If we can&apos;t find a replacement, we refund you.
+          </li>
         </ul>
-        <h2>What&apos;s usually not covered</h2>
+
+        <h2>The five install conditions</h2>
+        <p>Coverage depends on these. Give the list to your installer before work starts.</p>
+        <ol>
+          <li><b>Professional installation</b> by a licensed repair shop or an ASE-certified technician.</li>
+          <li>
+            <b>New fluids and filters at install.</b> Engines need new oil, an oil filter, coolant and a thermostat. Transmissions need
+            new fluid, a new filter and a flushed cooler and lines.
+          </li>
+          <li><b>Fix whatever killed the old unit.</b> Most often that&apos;s the cooling system: radiator, fan, water pump or hoses.</li>
+          <li><b>Keep the receipts</b> for the installation and the fluids and parts above.</li>
+          <li><b>Don&apos;t take it apart</b> without our written OK. Opening a unit before we&apos;ve agreed to it ends the coverage.</li>
+        </ol>
+
+        <h2>Things that usually end coverage</h2>
         <ul>
-          <li>Labor, towing, fluids, rental cars and other costs of installing or removing the part.</li>
-          <li>Damage from overheating, running low on oil or fluid, improper installation, or racing and commercial abuse.</li>
-          <li>Bolt-on accessories such as sensors, belts, hoses, gaskets and seals.</li>
-          <li>Parts taken apart or modified without the seller&apos;s written approval.</li>
+          <li>Overheating, or running it low on oil or fluid.</li>
+          <li>Installation mistakes, such as an unseated torque converter or a timing set up wrong.</li>
+          <li>Racing, off-road abuse or modifications.</li>
         </ul>
-        <h2>How to keep your warranty valid</h2>
-        <ul>
-          <li>Have a qualified mechanic install the part.</li>
-          <li>Replace the oil, filter and coolant (engines) or fluid and filter (transmissions) at installation.</li>
-          <li>Check the radiator, thermostat, water pump and torque converter, and replace them where needed.</li>
-          <li>Keep every receipt. A claim usually asks for proof of a proper installation.</li>
-        </ul>
-        <Tip>
-          Most early failures come from the cooling system or from parts reused from the old engine. Our{" "}
-          <Link href="/guides/used-engine-installation-checklist">engine</Link> and{" "}
-          <Link href="/guides/used-transmission-installation-checklist">transmission</Link> checklists cover what to replace. Full terms are
-          on our <Link href="/warranty">warranty page</Link>.
-        </Tip>
+
+        <h2>Returns are not the same as warranty</h2>
+        <p>
+          The warranty is for defects. We don&apos;t take change-of-mind returns, so confirm the fit with us by VIN, and ask for photos of
+          the exact unit if you want them, before you order.
+        </p>
+
+        <h2>If something goes wrong</h2>
+        <ol>
+          <li>Stop driving the vehicle so a small problem doesn&apos;t become a bigger one.</li>
+          <li>Gather the install invoice and fluid receipts.</li>
+          <li>
+            Submit a <Link href="/warranty-claim">warranty claim</Link>, or call {BUSINESS.phoneDisplay}. We&apos;ll tell you what to
+            check and arrange the pickup if the problem is covered.
+          </li>
+        </ol>
+
+        <Note>
+          Most claims we see trace back to installation, not the part. The{" "}
+          <Link href="/guides/replacement-engine-install-steps">engine install steps</Link> and{" "}
+          <Link href="/guides/replacement-transmission-install-steps">transmission install checklist</Link> cover what to replace. Full
+          terms are on the <Link href="/warranty">warranty page</Link>, and common questions are in the <Link href="/faq">FAQ</Link>.
+        </Note>
       </>
     ),
   },
   {
-    slug: "what-mileage-is-good-for-a-used-engine",
-    eyebrow: "Buying",
-    title: "What mileage is good for a used engine or transmission?",
-    description: "Why mileage matters, how to weigh it against age and price, and what to ask before you buy a used engine or transmission.",
+    slug: "used-engine-mileage-buying-guide",
+    eyebrow: "Buying advice",
+    title: "How many miles is too many? Judging mileage on a used engine or transmission",
+    description: "How to weigh a used unit's mileage against your vehicle's age, condition and budget, and what to ask before you choose one.",
     minutes: 4,
     body: (
       <>
         <p>
-          Mileage is the first thing most buyers look at, and it matters. But a lower number isn&apos;t automatically a better
-          engine, and the right mileage depends on the vehicle it&apos;s going into.
+          There&apos;s no single &quot;good&quot; mileage for a used engine or transmission. The right number depends on the vehicle
+          it&apos;s going into, how long you plan to keep it and what you want to spend. Here&apos;s how to think it through.
         </p>
-        <h2>Match the mileage to the vehicle</h2>
+
+        <h2>Start with your vehicle, not the engine</h2>
+        <p>Compare the unit&apos;s miles with the rest of the vehicle:</p>
         <ul>
-          <li><b>Newer vehicles:</b> look for an engine with miles similar to or lower than the vehicle&apos;s, so the drivetrain wears evenly.</li>
-          <li><b>Older vehicles:</b> an engine with moderate miles is often the best value. Paying more for very low miles rarely makes sense if the rest of the car is tired.</li>
+          <li>
+            <b>Late-model vehicle with low overall miles:</b> pick a unit with mileage close to or below the odometer reading, so the
+            engine, transmission and suspension wear at about the same rate.
+          </li>
+          <li>
+            <b>Older, high-mileage vehicle:</b> a mid-mileage unit is usually the sweet spot. Very low miles cost more and can outlast
+            the body, suspension and electrics around them.
+          </li>
+          <li><b>Work vehicle:</b> uptime matters most. Choose the unit you can get installed soonest at a mileage you&apos;re comfortable with.</li>
         </ul>
-        <h2>Mileage is one signal, not the only one</h2>
-        <ul>
-          <li><b>How it was driven and maintained matters as much as the number.</b> A well-kept engine with more miles can be a better buy than a neglected one with fewer.</li>
-          <li><b>Ask for photos</b> of the actual unit, and ask how the mileage was determined.</li>
-          <li><b>Check the warranty</b> so a defect is covered no matter what the odometer said.</li>
-        </ul>
-        <h2>Why lower miles cost more</h2>
+
+        <h2>What mileage can&apos;t tell you</h2>
         <p>
-          Lower-mileage units are in higher demand, so they cost more. That&apos;s why we show several mileage options for many
-          engines and transmissions, each with its own price, so you can pick the balance that fits your vehicle and budget.
+          Two engines with the same miles can be in very different shape. Highway miles are gentler than stop-and-go or towing, and
+          regular oil changes matter more than the odometer. Many used engines come from vehicles retired after a collision, so the
+          engine itself was often running well when the vehicle came off the road.
         </p>
-        <Tip>
-          We tell you the actual miles on your unit before it&apos;s delivered, and every unit comes with a {BUSINESS.warrantyAdj}{" "}
-          warranty. Text your VIN to {BUSINESS.smsDisplay} for priced options.
-        </Tip>
+
+        <h2>Questions to ask before you choose</h2>
+        <ol>
+          <li>What are the miles on this exact unit, and where did that number come from?</li>
+          <li>Can I see photos of the actual unit? (We send photos of the exact unit on request.)</li>
+          <li>Is it matched to my VIN, including the engine or transmission code?</li>
+          <li>What does the warranty cover, and for how long?</li>
+        </ol>
+
+        <h2>Price and mileage go together</h2>
+        <p>
+          Lower-mileage units are scarcer and in more demand, so they cost more. When we have more than one unit for your vehicle, we
+          quote the options so you can choose between miles and price. Delivery is free to repair shops in the{" "}
+          {BUSINESS.freeDeliveryArea}, and home delivery is quoted by text.
+        </p>
+
+        <Note>
+          Whatever mileage you pick, the part carries our {BUSINESS.warrantyAdj} warranty. Text your VIN to {BUSINESS.smsDisplay}{" "}
+          or <Link href="/get-a-quote">request a quote</Link> to see the options for your vehicle.
+        </Note>
       </>
     ),
   },

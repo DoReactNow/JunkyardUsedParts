@@ -90,7 +90,7 @@ export async function CodePage({ kind, code: raw }: { kind: Kind; code: string }
         {vehicles.length > 0 && (
           <section className="mt-12">
             <h2 className="font-serif text-[2rem] leading-none">Vehicles with the {name}</h2>
-            <p className="mt-3 max-w-3xl text-[15px] text-steel">From our fitment data. It isn&apos;t a complete list, so if your vehicle isn&apos;t here, send your VIN.</p>
+            <p className="mt-3 max-w-3xl text-[15px] text-steel">Based on factory fitment records, so some vehicles may be missing. If yours isn&apos;t shown, text us the VIN to check.</p>
             <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {vehicles.map((v) => (
                 <li key={`${v.make}|${v.model}`}>
@@ -113,7 +113,7 @@ export async function CodePage({ kind, code: raw }: { kind: Kind; code: string }
 
         <div className="mt-12 max-w-xl rounded-2xl bg-ink p-6 text-white">
           <div className="font-display text-xl font-bold">Need a different {name}?</div>
-          <p className="mt-1 text-sm text-white/65">We check our supplier network for units not listed here.</p>
+          <p className="mt-1 text-sm text-white/65">More units are available than we list. Send your VIN and we&apos;ll search for you.</p>
           <a href={smsWithBody(`Hi, I need a used ${name} ${k.singular}. My VIN is: `)} className="btn-gold mt-4 text-sm">
             <ChatIcon /> Text {BUSINESS.smsDisplay}
           </a>
@@ -160,8 +160,8 @@ export async function CodeIndexPage({ kind }: { kind: Kind }) {
       <div className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <p className="max-w-3xl text-[16.5px] leading-relaxed text-ink/75">
           {engine
-            ? "Know your engine (5.7L HEMI, 5.4L Triton, 3.6L Pentastar, a GM code like LMG, or a Toyota or Nissan code like 2GR-FE or VQ35DE)? Pick it below to see the units we have listed. Not sure? Text us your VIN."
-            : "Know your transmission model (4L60E, 6R80, 4R70W …)? Pick it below to see the units we have listed. Not sure? Text us your VIN."}
+            ? "Shopping by engine family or code is the quickest way to compare units: 5.7L HEMI, 3.5L EcoBoost, 5.3L Vortec, GM option codes like L83, or Toyota and Nissan codes such as 2GR-FE and VQ35DE. Not sure which one you have? Your VIN will tell us."
+            : "Browse by transmission model, such as 4L60E, 6L80, 6R80 or 68RFE, to compare every listed unit side by side. Gear ratios and bell housings vary, so we confirm the exact version with your VIN."}
         </p>
         <CodeLinks kind={kind} title={engine ? "Engine codes" : "Transmission models"} />
       </div>

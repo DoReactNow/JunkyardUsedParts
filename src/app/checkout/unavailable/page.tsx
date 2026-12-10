@@ -13,8 +13,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <h1 className="font-display text-4xl font-bold">{sold ? "This part just sold" : "Let's finish your order by text"}</h1>
         <p className="mt-4 text-lg text-steel">
           {sold
-            ? "Someone beat you to it, but we likely have another one. Text us your VIN and we'll find you the next best unit."
-            : "Online checkout isn't switched on yet. Text or call us and we'll send you a secure payment link right away."}
+            ? "That unit has just sold. There's usually another one close by: text us your VIN and we'll line up the next best match."
+            : "You can't pay online right now. Text or call us and we'll send a secure payment link for this unit straight away."}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a href={smsWithBody(sp.slug ? `Hi, I'd like to buy ${sp.slug}, ${parseDelivery(sp.delivery) === "home" ? "home delivery to ZIP:" : "free delivery to my repair shop."} My VIN is: ` : "Hi, I need a part. My VIN is: ")} className="btn-gold">
