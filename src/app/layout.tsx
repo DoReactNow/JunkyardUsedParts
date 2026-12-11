@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Inter, Saira_Condensed } from "next/font/google";
 import "./globals.css";
 import { BUSINESS } from "@/lib/business";
@@ -9,18 +10,10 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const saira = Saira_Condensed({ variable: "--font-saira", subsets: ["latin"], weight: ["600", "700", "800"] });
 
 // Google tag for this site's container (GTM-N77TVX9G; the GTM_ID repository variable can override it).
-// Same as Google's snippet: gtm.js loaded async + dataLayer/gtag set up. One tag per page, first thing in <head>.
-// Never loaded on /admin, so staff pages and customer details stay out of analytics.
+// Google's snippet exactly as given, first in <head>, once per page. Left off /admin (staff pages hold
+// customer details); the path comes from src/proxy.ts.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-N77TVX9G";
-const googleTag = `if (!location.pathname.startsWith("/admin")) {
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag(){dataLayer.push(arguments);};
-  gtag("js", new Date());
-  var s = document.createElement("script");
-  s.async = true;
-  s.src = "https://www.googletagmanager.com/gtm.js?id=${GTM_ID}";
-  document.head.appendChild(s);
-}`;
+const GTAG_INIT = "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || "https://junkyardusedparts.com"),
@@ -34,11 +27,18 @@ export const metadata: Metadata = {
     "Buy inspected used engines and transmissions with VIN-matched fitment, a 3-month warranty and free shipping to your repair shop. Compare real mileage options and prices, then order online or text us your VIN.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const path = (await headers()).get("x-pathname") ?? "";
+  const withTag = !path.startsWith("/admin");
   return (
     <html lang="en">
       <head>
-        <script dangerouslySetInnerHTML={{ __html: googleTag }} />
+        {withTag ? (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}></script>
+            <script dangerouslySetInnerHTML={{ __html: GTAG_INIT }} />
+          </>
+        ) : null}
       </head>
       <body className={`${inter.variable} ${saira.variable} font-sans antialiased`}>
         <BusinessSchema />
