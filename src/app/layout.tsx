@@ -8,18 +8,19 @@ import { SiteTracker } from "@/components/site-tracker";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const saira = Saira_Condensed({ variable: "--font-saira", subsets: ["latin"], weight: ["600", "700", "800"] });
 
-// Google Tag Manager container for this site only (NEXT_PUBLIC_GTM_ID). Never loaded on /admin.
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim();
-const googleTag = GTM_ID
-  ? `if (!location.pathname.startsWith("/admin")) {
+// Google tag for this site's container (GTM-N77TVX9G; the GTM_ID repository variable can override it).
+// Same as Google's snippet: gtm.js loaded async + dataLayer/gtag set up. One tag per page, first thing in <head>.
+// Never loaded on /admin, so staff pages and customer details stay out of analytics.
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-N77TVX9G";
+const googleTag = `if (!location.pathname.startsWith("/admin")) {
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({"gtm.start": Date.now(), event: "gtm.js"});
+  window.gtag = function gtag(){dataLayer.push(arguments);};
+  gtag("js", new Date());
   var s = document.createElement("script");
   s.async = true;
   s.src = "https://www.googletagmanager.com/gtm.js?id=${GTM_ID}";
   document.head.appendChild(s);
-}`
-  : "";
+}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || "https://junkyardusedparts.com"),
@@ -36,7 +37,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <head>{googleTag ? <script dangerouslySetInnerHTML={{ __html: googleTag }} /> : null}</head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: googleTag }} />
+      </head>
       <body className={`${inter.variable} ${saira.variable} font-sans antialiased`}>
         <BusinessSchema />
         <SiteTracker />
