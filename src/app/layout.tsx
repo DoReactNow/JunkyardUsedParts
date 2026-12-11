@@ -13,7 +13,10 @@ const saira = Saira_Condensed({ variable: "--font-saira", subsets: ["latin"], we
 // Google's snippet exactly as given, first in <head>, once per page. Left off /admin (staff pages hold
 // customer details); the path comes from src/proxy.ts.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-N77TVX9G";
-const GTAG_INIT = "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());";
+// GA4 property "Junkyard Used Parts" (web stream junkyardusedparts.com), loaded directly with gtag.js so it
+// doesn't depend on the container's setup. Don't also add a GA4 tag with this ID inside GTM: pages would count twice.
+const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID?.trim() || "G-F8772WKB7Z";
+const GTAG_INIT = `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());\ngtag('config', '${GA4_ID}');`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || "https://junkyardusedparts.com"),
@@ -36,6 +39,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {withTag ? (
           <>
             <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}></script>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}></script>
             <script dangerouslySetInnerHTML={{ __html: GTAG_INIT }} />
           </>
         ) : null}
