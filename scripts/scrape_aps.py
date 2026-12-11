@@ -6,32 +6,33 @@ Output (data/aps-raw/):
   products.jsonl.gz     one product per line (Shopify products.json shape), de-duplicated by id
 Resumable: re-running skips collections already finished (progress.json).
 """
-import gzip, json, os, re, ssl, sys, time, urllib.request, urllib.error
+import gzip, json, os, re, ssl, subprocess, sys, time, urllib.request, urllib.error
 CTX = ssl.create_default_context(cafile="/etc/ssl/cert.pem")
 
 BASE = "https://autopowersource.com"
 OUT = sys.argv[1]
 UA = os.environ.get("SCRAPE_UA", "catalog-sync/1.0 (store owner export)")
-DELAY = float(os.environ.get("SCRAPE_DELAY", "1.5"))
+DELAY = float(os.environ.get("SCRAPE_DELAY", "3"))
 
-def get(url, tries=6):
+def get(url, tries=10):
+    """Polite fetch through curl (same honest user agent, one request every DELAY seconds).
+    On HTTP 429 it waits progressively longer (1, 2, 4 ... up to 10 minutes) instead of giving up."""
     for i in range(tries):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json,text/xml,*/*"})
-            with urllib.request.urlopen(req, timeout=60, context=CTX) as r:
-                time.sleep(DELAY)
-                return r.read().decode("utf-8")
-        except urllib.error.HTTPError as e:
-            if e.code == 400:
-                return None
-            if e.code == 404:
-                return None
-            wait = 5 * (i + 1) * (3 if e.code == 429 else 1)
-            print(f"  HTTP {e.code} on {url}; waiting {wait}s", flush=True)
-            time.sleep(wait)
-        except Exception as e:
-            print(f"  {e!r} on {url}; retry", flush=True)
-            time.sleep(5 * (i + 1))
+        r = subprocess.run(
+            ["curl", "-sS", "-L", "--max-time", "90", "-A", UA, "-H", "Accept: application/json,text/xml,*/*",
+             "-w", "\n%{http_code}", url],
+            capture_output=True, text=True,
+        )
+        body, _, code = r.stdout.rpartition("\n")
+        code = int(code) if code.isdigit() else 0
+        if code == 200:
+            time.sleep(DELAY)
+            return body
+        if code in (400, 404):
+            return None
+        wait = min(600, 60 * (2 ** i)) if code == 429 else 10 * (i + 1)
+        print(f"  HTTP {code or r.stderr.strip()[:80]} on {url}; waiting {wait}s", flush=True)
+        time.sleep(wait)
     print("  GAVE UP (skipping): " + url, flush=True)
     return None
 
