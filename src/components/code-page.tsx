@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
-import { KINDS, catalogPath, fitTitle, modelsFor, type Kind } from "@/lib/catalog";
+import { KINDS, catalogPath, fitTitle, fromText, modelsFor, type Kind } from "@/lib/catalog";
 import { codeAbout, codeName, codePath, codeType, codesFor, listingsForCode, vehiclesWithCode } from "@/lib/codes";
 import { money, partUrl } from "@/lib/inventory";
 import { AssuranceStrip } from "./assurance";
@@ -25,8 +25,8 @@ export async function codeMetadata(kind: Kind, raw: string): Promise<Metadata> {
   const k = KINDS[kind];
   const name = label(kind, f.code, f.size);
   return {
-    title: fitTitle(`Used ${name} ${k.plural}`, ` from ${money(f.from)}`, BUSINESS.name),
-    description: `${f.count} used ${name} ${k.singular}s listed from ${money(f.from)}, VIN-matched before shipping, with a ${BUSINESS.warrantyAdj} warranty. Free delivery to repair shops in the lower 48.`,
+    title: fitTitle(`Used ${name} ${k.plural}`, fromText(f.from), BUSINESS.name),
+    description: `${f.count} used ${name} ${k.singular}s listed${fromText(f.from)}, VIN-matched before shipping, with a ${BUSINESS.warrantyAdj} warranty. Free delivery to repair shops in the lower 48.`,
     alternates: { canonical: codePath(kind, f.code) },
   };
 }
@@ -67,7 +67,7 @@ export async function CodePage({ kind, code: raw }: { kind: Kind; code: string }
       <PageHero crumbs={crumbs} eyebrow={engine ? "Used engines by engine code" : "Used transmissions by model"} title={<>Used {name} {k.plural.toLowerCase()} <span className="text-gold-grad">for sale</span></>}>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
           <span><b className="text-white">{f.count}</b> listed online</span>
-          <span>{money(f.from)}{f.to > f.from ? ` – ${money(f.to)}` : ""}</span>
+          <span>{f.from > 0 ? <>{money(f.from)}{f.to > f.from ? ` – ${money(f.to)}` : ""}</> : "Price by text"}</span>
           <span>{BUSINESS.warrantyAdj} warranty</span>
           <span>Free delivery to shops</span>
         </div>
@@ -136,7 +136,7 @@ export async function CodeLinks({ kind, title, make }: { kind: Kind; title?: str
           <li key={c.code}>
             <Link href={codePath(kind, c.code)} className="block rounded-xl border border-line bg-white px-4 py-3 text-sm shadow-card transition hover:-translate-y-0.5 hover:border-gold/60">
               <span className="block font-semibold">{label(kind, c.code, c.size)}</span>
-              <span className="mt-0.5 block text-xs text-steel">{c.count} available · from <span className="font-semibold text-ink">{money(c.from)}</span></span>
+              <span className="mt-0.5 block text-xs text-steel">{c.count} available · {c.from > 0 ? <>from <span className="font-semibold text-ink">{money(c.from)}</span></> : "price by text"}</span>
             </Link>
           </li>
         ))}

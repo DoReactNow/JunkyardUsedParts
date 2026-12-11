@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
+  // Sitemap index. Next.js won't allow an app/sitemap.xml route beside app/sitemap.ts (which serves the
+  // split files at /sitemap/N.xml), so the index lives at /sitemap-index.xml and /sitemap.xml shows it.
+  async rewrites() {
+    return [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }];
+  },
 };
 
 export default nextConfig;

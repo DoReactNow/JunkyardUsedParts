@@ -162,7 +162,7 @@ export default async function Home() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-bold leading-tight">{codeName("used-engines", c.code, c.size)}</span>
                   <span className="mt-0.5 block truncate text-[12.5px] text-steel">{c.makes.slice(0, 3).join(" · ")}</span>
-                  <span className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-ok"><span className="size-1.5 rounded-full bg-ok" /> {fmt(c.count)} in stock · from {money(c.from)}</span>
+                  <span className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-ok"><span className="size-1.5 rounded-full bg-ok" /> {fmt(c.count)} in stock{c.from > 0 ? <> · from {money(c.from)}</> : null}</span>
                 </span>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line text-sm transition group-hover:border-gold group-hover:bg-gold group-hover:text-white">→</span>
               </Link>

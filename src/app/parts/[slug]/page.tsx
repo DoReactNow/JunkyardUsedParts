@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const miles = part.mileage ? `, ${Math.round(part.mileage / 1000)}K Miles` : "";
   const code = await listedCode(part);
   const name = `${part.year} ${part.make} ${part.model} Used ${code ? `${codeShort(code.kind, code.code, code.size)} ` : ""}${part.partType}`;
-  const tail = ` ${money(part.price)} with a ${warrantyAdj(part.warranty)} warranty from ${BUSINESS.name}.`;
+  const tail = ` ${part.price > 0 ? money(part.price) : "Text us for a price"}, with a ${warrantyAdj(part.warranty)} warranty from ${BUSINESS.name}.`;
   const spec = part.title.length + tail.length <= 158 ? part.title : `${part.title.slice(0, 154 - tail.length).replace(/\s+\S*$/, "")}…`;
   const full = `${name}${miles}`;
   return {
@@ -107,7 +107,8 @@ function productJsonLd(part: Part, sold: boolean) {
       ...(part.mileage
         ? { additionalProperty: [{ "@type": "PropertyValue", name: "Mileage", value: part.mileage, unitCode: "SMI" }] }
         : {}),
-      offers: {
+      // A unit without a price (stored as 0, "call for price") gets no Offer: "$0" would be a false price to Google.
+      ...(part.price > 0 && { offers: {
         "@type": "Offer",
         url,
         price: part.price,
@@ -124,7 +125,7 @@ function productJsonLd(part: Part, sold: boolean) {
           returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
           merchantReturnLink: `${base}/shipping-returns`,
         },
-      },
+      } }),
     },
     {
       "@context": "https://schema.org",

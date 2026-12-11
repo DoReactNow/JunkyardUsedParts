@@ -17,15 +17,21 @@ type Params = Promise<{ slug: string }>;
 type SP = Promise<{ year?: string; make?: string; sort?: string; page?: string }>;
 const PER_PAGE = 24;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SP }): Promise<Metadata> {
   const c = await getCollection((await params).slug);
   if (!c) return {};
+  const sp = await searchParams;
   const f = await collectionFacets(c);
   const agg = { _count: f.count, _min: { price: f.minPrice } };
+  // Each numbered page lists different units, so it is its own canonical page (pointing page 2+ at page 1 hid
+  // those units from search engines). Sorted or filtered views are variants and point at the plain listing.
+  const page = Math.max(1, parseInt(sp.page || "1", 10) || 1);
+  const variant = Boolean(sp.sort || sp.year || sp.make);
+  const paged = page > 1 && !variant;
   return {
-    title: `${c.title} for Sale`,
-    description: `${agg._count.toLocaleString("en-US")} ${c.title.toLowerCase()} in stock${agg._min.price ? ` from ${money(agg._min.price)}` : ""}. VIN-matched, ${BUSINESS.warrantyAdj} warranty, free shipping to your repair shop.`,
-    alternates: { canonical: `/collections/${c.slug}` },
+    title: `${c.title} for Sale${paged ? ` – Page ${page}` : ""}`,
+    description: `${paged ? `Page ${page}: ` : ""}${agg._count.toLocaleString("en-US")} ${c.title.toLowerCase()} in stock${agg._min.price ? ` from ${money(agg._min.price)}` : ""}. VIN-matched, ${BUSINESS.warrantyAdj} warranty, free shipping to your repair shop.`,
+    alternates: { canonical: `/collections/${c.slug}${paged ? `?page=${page}` : ""}` },
   };
 }
 
@@ -58,6 +64,7 @@ export default async function CollectionPage({ params, searchParams }: { params:
   const total = filteredTotal ?? facets.count;
   if (!agg._count) notFound();
   const pages = Math.ceil(total / PER_PAGE);
+  if (pages && page > pages) notFound(); // past the last page: a real 404, not an empty indexable page
   const link = (patch: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
     const merged = { year: sp.year, make: sp.make, sort: sp.sort, page: undefined, ...patch };

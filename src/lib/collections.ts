@@ -36,10 +36,16 @@ export function groupStats(): Promise<GroupStat[]> {
   return cached("group-stats", CATALOG_TTL, computeGroupStats);
 }
 async function computeGroupStats(): Promise<GroupStat[]> {
-  const rows = await db.part.groupBy({ by: ["make", "partType"], where: { status: "available" }, _count: true, _min: { price: true } });
+  const [rows, priced] = await Promise.all([
+    db.part.groupBy({ by: ["make", "partType"], where: { status: "available" }, _count: true }),
+    db.part.groupBy({ by: ["make", "partType"], where: { status: "available", price: { gt: 0 } }, _min: { price: true } }),
+  ]);
   return GROUPS.map((g) => {
     const hit = rows.filter((r) => r.partType === g.partType && g.makes.includes(r.make));
-    const prices = hit.map((r) => r._min.price ?? 0).filter((p) => p > 0);
+    const prices = priced
+      .filter((r) => r.partType === g.partType && g.makes.includes(r.make))
+      .map((r) => r._min.price ?? 0)
+      .filter((p) => p > 0);
     return { ...g, count: hit.reduce((n, r) => n + r._count, 0), from: prices.length ? Math.min(...prices) : null, image: groupImage(g) };
   });
 }

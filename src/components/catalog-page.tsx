@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
-import { KINDS, catalogPath, fitTitle, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
+import { KINDS, catalogPath, fitTitle, fromText, lowestPrice, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
 import { money, partUrl } from "@/lib/inventory";
 import { codeOf, codePath, codesFor } from "@/lib/codes";
 import { specsFor } from "@/lib/specs";
@@ -42,7 +42,7 @@ export async function catalogMetadata(kind: Kind, p: Params): Promise<Metadata> 
   const facet = r.year
     ? (await yearsFor(kind, r.make!.name, r.model!.names)).find((y) => y.name === String(r.year))
     : (r.model ?? r.make);
-  const from = facet ? ` from ${money(facet.from)}` : "";
+  const from = facet ? fromText(facet.from) : "";
   const level = r.year ? "year" : r.model ? "model" : r.make ? "make" : "hub";
   const indexable = isIndexable(level, facet?.count ?? 0);
   return {
@@ -63,7 +63,7 @@ function FacetLinks({ title, items, href }: { title: string; items: Facet[]; hre
           <li key={f.slug}>
             <Link href={href(f)} className="block rounded-xl border border-line bg-white px-4 py-3 text-sm shadow-card transition hover:-translate-y-0.5 hover:border-gold/60">
               <span className="block truncate font-semibold">{f.name}</span>
-              <span className="mt-0.5 block text-xs text-steel">{f.count} available · from <span className="font-semibold text-ink">{money(f.from)}</span></span>
+              <span className="mt-0.5 block text-xs text-steel">{f.count} available · {f.from > 0 ? <>from <span className="font-semibold text-ink">{money(f.from)}</span></> : "price by text"}</span>
             </Link>
           </li>
         ))}
@@ -163,7 +163,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
   const total = r.year
     ? (await yearsFor(kind, r.make!.name, r.model!.names)).find((y) => y.name === String(r.year))!.count
     : (facets ?? []).reduce((n, x) => n + x.count, 0);
-  const from = Math.min(...listings.map((p) => p.price), ...(facets ?? []).map((x) => x.from));
+  const from = lowestPrice(...listings.map((p) => p.price), ...(facets ?? []).map((x) => x.from));
   const allHref = `/parts?${new URLSearchParams({ type: k.partType, ...(f.year ? { year: String(f.year) } : {}), ...(f.make ? { make: f.make } : {}), ...(f.model ? { model: f.model } : {}) })}`;
 
   const crumbs = [
@@ -181,7 +181,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
     },
     {
       q: `How much is a used ${what}?`,
-      a: `Prices for a used ${what} currently start at ${money(from)}. Every unit is listed with its own donor mileage and price, and each includes a ${BUSINESS.warrantyAdj} warranty and free freight to a repair shop. Home delivery is priced by text before shipping.`,
+      a: `${from > 0 ? `Prices for a used ${what} currently start at ${money(from)}.` : `Text us your VIN for a price on a used ${what}.`} Every unit is listed with its own donor mileage and price, and each includes a ${BUSINESS.warrantyAdj} warranty and free freight to a repair shop. Home delivery is priced by text before shipping.`,
     },
     { q: "Can I get photos of the unit first?", a: "Yes. Text us the stock number and we'll send pictures of the actual unit you'd be buying." },
     { q: "When will it arrive?", a: `Most freight deliveries arrive ${BUSINESS.deliveryDays} after ordering. We ship to all 50 states and text you tracking.` },
@@ -211,7 +211,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
       <PageHero crumbs={crumbs} eyebrow={`Used ${k.plural.toLowerCase()}`} title={<>{title} <span className="text-gold-grad">for sale</span></>}>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
           <span><b className="text-white">{total.toLocaleString()}</b> listed online · more via our {BUSINESS.networkSize} network</span>
-          <span>From <b className="text-gold-light">{money(from)}</b></span>
+          {from > 0 ? <span>From <b className="text-gold-light">{money(from)}</b></span> : <span>Price by text</span>}
           <span>{BUSINESS.warrantyAdj} warranty</span>
           <span>Free delivery to shops</span>
         </div>
@@ -223,7 +223,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
         <div className="min-w-0">
           <p className="max-w-3xl text-[16.5px] leading-relaxed text-ink/75">
             {vehicle
-              ? `Shop used ${what}s with real donor mileage and upfront prices from ${money(from)}. We confirm the fit against your VIN before shipping, include a ${BUSINESS.warrantyAdj} warranty and ship free to your repair shop. Want to see the unit? Ask and we'll text photos.`
+              ? `Shop used ${what}s with real donor mileage and upfront prices${fromText(from)}. We confirm the fit against your VIN before shipping, include a ${BUSINESS.warrantyAdj} warranty and ship free to your repair shop. Want to see the unit? Ask and we'll text photos.`
               : `Inspected used ${k.singular}s for domestic, Asian and European cars, trucks and SUVs. Choose your make to narrow it down, or run your VIN through the fit check. Every used ${k.singular} has a ${BUSINESS.warrantyAdj} warranty and ships free to repair shops.`}
           </p>
 

@@ -35,6 +35,16 @@ export const catalogPath = (kind: Kind, make?: string, model?: string, year?: nu
 export type Facet = { name: string; slug: string; count: number; from: number; names: string[]; aliases: string[] };
 
 const avail = (kind: Kind) => ({ status: "available", partType: KINDS[kind].partType });
+
+/**
+ * Lowest real price, ignoring 0. Listings without a price are stored as 0 ("call for price") and must never
+ * show up as "from $0". Returns 0 when nothing is priced.
+ */
+export const lowestPrice = (...prices: (number | null | undefined)[]) =>
+  prices.reduce<number>((lo, p) => (p && p > 0 && (!lo || p < lo) ? p : lo), 0);
+
+/** " from $1,250", or "" when nothing on the page has a price. */
+export const fromText = (price: number) => (price > 0 ? ` from $${price.toLocaleString("en-US")}` : "");
 const ci = (value: string) => ({ equals: value, mode: "insensitive" as const });
 
 /**
@@ -52,7 +62,7 @@ function mergeBySlug(
     const f = bySlug.get(slug) ?? bySlug.set(slug, { name: display(r.name), slug, count: 0, from: r.from, names: [], aliases: [], best: -1 }).get(slug)!;
     if (r.count > f.best) { f.name = display(r.name); f.best = r.count; }
     f.count += r.count;
-    f.from = Math.min(f.from, r.from);
+    f.from = lowestPrice(f.from, r.from);
     f.names.push(r.name);
     const old = slugify(r.name);
     if (old !== slug && !f.aliases.includes(old)) f.aliases.push(old);
@@ -64,8 +74,12 @@ export function makesFor(kind: Kind): Promise<Facet[]> {
   return cached(`makes:${kind}`, CATALOG_TTL, () => computeMakes(kind));
 }
 async function computeMakes(kind: Kind): Promise<Facet[]> {
-  const rows = await db.part.groupBy({ by: ["make"], where: avail(kind), _count: true, _min: { price: true } });
-  return mergeBySlug(rows.map((r) => ({ name: r.make, count: r._count, from: r._min.price ?? 0 })))
+  const [rows, priced] = await Promise.all([
+    db.part.groupBy({ by: ["make"], where: avail(kind), _count: true }),
+    db.part.groupBy({ by: ["make"], where: { ...avail(kind), price: { gt: 0 } }, _min: { price: true } }),
+  ]);
+  const lo = new Map(priced.map((r) => [r.make, r._min.price ?? 0]));
+  return mergeBySlug(rows.map((r) => ({ name: r.make, count: r._count, from: lo.get(r.make) ?? 0 })))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
@@ -73,9 +87,14 @@ export function modelsFor(kind: Kind, make: string): Promise<Facet[]> {
   return cached(`models:${kind}:${make.toLowerCase()}`, CATALOG_TTL, () => computeModels(kind, make));
 }
 async function computeModels(kind: Kind, make: string): Promise<Facet[]> {
-  const rows = await db.part.groupBy({ by: ["model"], where: { ...avail(kind), make: ci(make) }, _count: true, _min: { price: true } });
+  const where = { ...avail(kind), make: ci(make) };
+  const [rows, priced] = await Promise.all([
+    db.part.groupBy({ by: ["model"], where, _count: true }),
+    db.part.groupBy({ by: ["model"], where: { ...where, price: { gt: 0 } }, _min: { price: true } }),
+  ]);
+  const lo = new Map(priced.map((r) => [r.model, r._min.price ?? 0]));
   return mergeBySlug(
-    rows.map((r) => ({ name: r.model, count: r._count, from: r._min.price ?? 0 })),
+    rows.map((r) => ({ name: r.model, count: r._count, from: lo.get(r.model) ?? 0 })),
     (m) => modelSlug(make, m),
     (m) => normalizeModel(make, m),
   ).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
@@ -85,9 +104,14 @@ async function computeModels(kind: Kind, make: string): Promise<Facet[]> {
 const modelWhere = (models: string[]) => ({ model: { in: models } });
 
 export async function yearsFor(kind: Kind, make: string, models: string[]): Promise<Facet[]> {
-  const rows = await db.part.groupBy({ by: ["year"], where: { ...avail(kind), make: ci(make), ...modelWhere(models) }, _count: true, _min: { price: true } });
+  const where = { ...avail(kind), make: ci(make), ...modelWhere(models) };
+  const [rows, priced] = await Promise.all([
+    db.part.groupBy({ by: ["year"], where, _count: true }),
+    db.part.groupBy({ by: ["year"], where: { ...where, price: { gt: 0 } }, _min: { price: true } }),
+  ]);
+  const lo = new Map(priced.map((r) => [r.year, r._min.price ?? 0]));
   return rows
-    .map((r) => ({ name: String(r.year), slug: String(r.year), count: r._count, from: r._min.price ?? 0, names: [String(r.year)], aliases: [] }))
+    .map((r) => ({ name: String(r.year), slug: String(r.year), count: r._count, from: lo.get(r.year) ?? 0, names: [String(r.year)], aliases: [] }))
     .sort((a, b) => Number(b.name) - Number(a.name));
 }
 
