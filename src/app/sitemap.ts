@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/business";
-import { KINDS, allCatalogPaths, type Kind } from "@/lib/catalog";
+import { KINDS, allCatalogPaths, notDrivetrainMismatch, type Kind } from "@/lib/catalog";
 import { codePath, codesFor } from "@/lib/codes";
-import { GROUPS } from "@/lib/collections";
+import { GROUPS, collectionRedirects } from "@/lib/collections";
 import { GUIDES } from "@/lib/guides";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // pages; 2..n = product pages in chunks. Units without a price are noindex (see parts/[slug]) and left out.
 const CHUNK = 40_000;
 const FIRST_PRODUCT_FILE = 2;
-const listedPart = { status: "available", price: { gt: 0 } };
+const listedPart = { status: "available", price: { gt: 0 }, ...notDrivetrainMismatch };
 
 // The sitemap routes are fixed when the app is built (there's no database then), so enough slots are
 // reserved for up to MAX_FILES * CHUNK products; unused ones are empty. robots.txt lists only the ones in use.
@@ -59,7 +59,8 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
     const newest = list.reduce((d, c) => (c.updated > d ? c.updated : d), list[0].updated);
     codes.push({ path: `/${kind}/code`, lastModified: newest }, ...list.map((c) => ({ path: codePath(kind, c.code), lastModified: c.updated })));
   }
-  const collections = await db.collection.findMany({ where: { count: { gte: 3 } }, select: { slug: true, updatedAt: true } });
+  const moved = await collectionRedirects();
+  const collections = (await db.collection.findMany({ where: { count: { gte: 3 } }, select: { slug: true, updatedAt: true } })).filter((c) => !moved.has(c.slug));
   return [
     ...pages.map((p) => ({ url: `${base}${p}` })),
     ...GROUPS.map((g) => ({ url: `${base}/collections/${g.slug}` })),

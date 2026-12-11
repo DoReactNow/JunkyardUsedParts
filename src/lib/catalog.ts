@@ -1,5 +1,6 @@
 // Search-friendly catalog pages: /used-engines/[make]/[model]/[year] and the same for transmissions.
 // Every page is built from the live listings, so new uploads (sales sheet or vendor lists) add pages automatically.
+import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { slugify } from "./inventory";
 import { modelSlug, normalizeModel } from "./models";
@@ -34,7 +35,25 @@ export const catalogPath = (kind: Kind, make?: string, model?: string, year?: nu
  */
 export type Facet = { name: string; slug: string; count: number; from: number; names: string[]; aliases: string[] };
 
-const avail = (kind: Kind) => ({ status: "available", partType: KINDS[kind].partType });
+/**
+ * The supplier lists some front- or rear-wheel-drive units under all-wheel-drive model names too ("A6 Quattro" with
+ * "AT, FWD"; "328i xDrive" with "RWD"); the same unit is also listed under the plain model. Those rows are left off
+ * catalog pages and out of search (see parts/[slug]), so an AWD page only shows AWD units.
+ */
+const AWD_MODEL_WORDS = ["quattro", "xdrive", "4matic", "4motion"];
+const TWO_WD_SPEC_WORDS = ["FWD", "RWD", "2WD", "4x2"];
+export const drivetrainMismatch = (p: { model: string; spec: string }) =>
+  AWD_MODEL_WORDS.some((w) => p.model.toLowerCase().includes(w)) && TWO_WD_SPEC_WORDS.some((w) => new RegExp(`\\b${w}\\b`, "i").test(p.spec));
+export const notDrivetrainMismatch = {
+  NOT: {
+    AND: [
+      { OR: AWD_MODEL_WORDS.map((w) => ({ model: { contains: w, mode: "insensitive" as const } })) },
+      { OR: TWO_WD_SPEC_WORDS.map((w) => ({ spec: { contains: w, mode: "insensitive" as const } })) },
+    ],
+  },
+};
+
+const avail = (kind: Kind) => ({ status: "available", partType: KINDS[kind].partType, ...notDrivetrainMismatch });
 
 /**
  * Lowest real price, ignoring 0. Listings without a price are stored as 0 ("call for price") and must never
@@ -115,6 +134,36 @@ export async function yearsFor(kind: Kind, make: string, models: string[]): Prom
     .sort((a, b) => Number(b.name) - Number(a.name));
 }
 
+/** What a model or model-year page actually lists: the facts its "at a glance" summary is written from. */
+export type PageStats = {
+  count: number;
+  years: [number, number] | null;
+  priced: number;
+  price: [number, number] | null;
+  miles: [number, number] | null;
+  specs: { spec: string; count: number }[];
+};
+
+export function pageStats(kind: Kind, make: string, models: string[], year?: number): Promise<PageStats> {
+  return cached(`page-stats:${kind}:${make.toLowerCase()}:${models.join("|")}:${year ?? ""}`, CATALOG_TTL, async () => {
+    const where = { ...avail(kind), make: ci(make), ...modelWhere(models), ...(year ? { year } : {}) };
+    const [all, priced, specs] = await Promise.all([
+      db.part.aggregate({ where, _count: true, _min: { year: true, mileage: true }, _max: { year: true, mileage: true } }),
+      db.part.aggregate({ where: { ...where, price: { gt: 0 } }, _count: true, _min: { price: true }, _max: { price: true } }),
+      db.part.groupBy({ by: ["spec"], where: { ...where, spec: { not: "" } }, _count: { spec: true }, orderBy: { _count: { spec: "desc" } }, take: 5 }),
+    ]);
+    const pair = (a: number | null, b: number | null): [number, number] | null => (a != null && b != null ? [a, b] : null);
+    return {
+      count: all._count,
+      years: pair(all._min.year, all._max.year),
+      priced: priced._count,
+      price: pair(priced._min.price, priced._max.price),
+      miles: all._min.mileage ? pair(all._min.mileage, all._max.mileage) : null,
+      specs: specs.map((s) => ({ spec: s.spec, count: s._count.spec })),
+    };
+  });
+}
+
 /** Slug in the URL → the make/model stored on listings (null = no page). Old model slugs match by alias. */
 export async function resolveMake(kind: Kind, slug: string) {
   return (await makesFor(kind)).find((m) => m.slug === slug) ?? null;
@@ -129,6 +178,37 @@ export function listingsFor(kind: Kind, f: { make?: string; models?: string[]; y
     where: { ...avail(kind), ...(f.make ? { make: ci(f.make) } : {}), ...(f.models ? modelWhere(f.models) : {}), ...(f.year ? { year: f.year } : {}) },
     orderBy: [{ year: "desc" }, { price: "asc" }],
     take,
+  });
+}
+
+/**
+ * Listings for a hub or make page: one unit from each of the most-stocked makes or models, so the page opens with
+ * what people usually need (Camry, Corolla, Tacoma) instead of the newest model year (2024 hybrids and EV motors).
+ * Within a model it picks a priced unit from its best-stocked year, falling back to an unpriced one.
+ */
+export function popularListings(kind: Kind, groups: Facet[], make?: string, take = 24) {
+  const top = [...groups].sort((a, b) => b.count - a.count).slice(0, take);
+  return cached(`popular:${kind}:${make?.toLowerCase() ?? ""}:${top.map((g) => g.slug).join(",")}`, CATALOG_TTL, async () => {
+    const picks = await Promise.all(
+      top.map(async (g) => {
+        let where: Prisma.PartWhereInput = { ...avail(kind), ...(make ? { make: ci(make), model: { in: g.names } } : { make: { in: g.names } }) };
+        // On the hub each make shows its best-stocked model (Camry, F-150), not whichever model is cheapest.
+        if (!make) {
+          const [topModel] = await db.part.groupBy({ by: ["model"], where, _count: { model: true }, orderBy: { _count: { model: "desc" } }, take: 1 });
+          if (topModel) where = { ...where, model: topModel.model };
+        }
+        // The model's best-stocked year (usually a mainstream one), not its newest: the newest is often a hybrid or EV unit.
+        const [busiest] = await db.part.groupBy({ by: ["year"], where, _count: { year: true }, orderBy: [{ _count: { year: "desc" } }, { year: "desc" }], take: 1 });
+        const inYear: Prisma.PartWhereInput = busiest ? { ...where, year: busiest.year } : where;
+        const conventional: Prisma.PartWhereInput = { NOT: [{ spec: { contains: "electric", mode: "insensitive" } }, { spec: { contains: "hybrid", mode: "insensitive" } }] };
+        return (
+          (await db.part.findFirst({ where: { AND: [inYear, conventional], price: { gt: 0 } }, orderBy: [{ price: "asc" }] })) ??
+          (await db.part.findFirst({ where: { ...inYear, price: { gt: 0 } }, orderBy: [{ price: "asc" }] })) ??
+          (await db.part.findFirst({ where: inYear }))
+        );
+      }),
+    );
+    return picks.filter((p): p is NonNullable<typeof p> => Boolean(p));
   });
 }
 

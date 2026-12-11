@@ -6,7 +6,7 @@ import { ProductView } from "@/components/product-view";
 import { PageShell } from "@/components/site-chrome";
 import { SoldShowcase } from "@/components/trust";
 import { BUSINESS, siteUrl } from "@/lib/business";
-import { catalogPath, type Kind } from "@/lib/catalog";
+import { catalogPath, drivetrainMismatch, type Kind } from "@/lib/catalog";
 import { normalizeModel } from "@/lib/models";
 import { db } from "@/lib/db";
 import { money, partUrl, warrantyAdj } from "@/lib/inventory";
@@ -34,7 +34,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const full = `${name}${miles}`;
   return {
     // Units without a price have nothing a searcher can act on yet: kept live for shoppers, out of the index.
-    ...(part.price > 0 ? {} : { robots: { index: false, follow: true } }),
+    // Same for a 2WD unit listed under an AWD model name (the plain-model listing is the one to index).
+    ...(part.price > 0 && !drivetrainMismatch(part) ? {} : { robots: { index: false, follow: true } }),
     // The layout adds " | Junkyard Used Parts"; past ~65 characters drop it so the part itself stays visible.
     title: full.length + 16 > 65 ? { absolute: full } : full,
     description: `${spec}.${tail}`,

@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { pickPhotos } from "./photos";
 import { CATALOG_TTL, cached } from "./memo";
+import { catalogPath, resolveMake, resolveModel, type Kind } from "./catalog";
 
 export type Group = { slug: string; title: string; makes: string[]; partType: "Engine" | "Transmission"; badge?: string };
 
@@ -90,6 +91,54 @@ export async function getCollection(slug: string): Promise<CollectionView | null
     where: { status: "available", collections: { has: slug } },
     image: (first && pickPhotos(first).files[0]) || "/img/engine.svg",
   };
+}
+
+/**
+ * Imported collections that duplicate a catalog page ("Used Ford Engines For Sale" = /used-engines/ford,
+ * "Used Honda Civic Engines" = /used-engines/honda/civic, "Used Engines For Sale" = /used-engines) compete with it
+ * in search. Those collections redirect (301) to the catalog page; the others (year + make, engine families,
+ * transmission codes, regions) are their own pages. Slug → target path.
+ */
+const MAKE_ALIAS: Record<string, string> = { chevy: "chevrolet", vw: "volkswagen", mercedes: "mercedes-benz", infinity: "infiniti" };
+const FIXED_TARGETS: Record<string, string> = {
+  "used-engines-for-sale": "/used-engines",
+  "used-transmissions-for-sale": "/used-transmissions",
+  "used-european-engines-for-sale": "/collections/european-engines",
+  "used-asian-engines-for-sale": "/collections/asian-engines",
+};
+
+export function collectionRedirects(): Promise<Map<string, string>> {
+  return cached("collection-redirects", CATALOG_TTL, async () => {
+    const rows = await db.collection.findMany({ select: { slug: true } });
+    const out = new Map<string, string>();
+    for (const { slug } of rows) {
+      const target = FIXED_TARGETS[slug] ?? (await catalogTarget(slug));
+      if (target) out.set(slug, target);
+    }
+    return out;
+  });
+}
+
+async function catalogTarget(slug: string): Promise<string | null> {
+  const m = /^used-(.+)-(engines|transmissions)-for-sale$/.exec(slug);
+  if (!m) return null;
+  const kind = `used-${m[2]}` as Kind;
+  const words = m[1].split("-");
+  // Longest make first, so "land-rover-..." isn't read as make "land".
+  for (let i = words.length; i >= 1; i--) {
+    const makeWords = words.slice(0, i).join("-");
+    const make = await resolveMake(kind, MAKE_ALIAS[makeWords] ?? makeWords);
+    if (!make) continue;
+    if (i === words.length) return catalogPath(kind, make.name);
+    const model = await resolveModel(kind, make.name, words.slice(i).join("-"));
+    return model ? catalogPath(kind, make.name, model.name) : null;
+  }
+  return null;
+}
+
+/** Where a link to a collection should point: the catalog page it redirects to, or the collection itself. */
+export async function collectionHref(slug: string) {
+  return (await collectionRedirects()).get(slug) ?? `/collections/${slug}`;
 }
 
 /** Featured imported collections for the directory page and footers, largest first. */

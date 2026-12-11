@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { money } from "@/lib/inventory";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
-import { collectionFacets, getCollection } from "@/lib/collections";
+import { collectionFacets, collectionRedirects, getCollection } from "@/lib/collections";
 import { PageShell } from "@/components/site-chrome";
 import { PartCard } from "@/components/part-card";
 import { FitFinder } from "@/components/fit-finder";
@@ -45,6 +45,8 @@ const SORTS: Record<string, { label: string; orderBy: Prisma.PartOrderByWithRela
 export default async function CollectionPage({ params, searchParams }: { params: Params; searchParams: SP }) {
   const { slug } = await params;
   const sp = await searchParams;
+  const moved = (await collectionRedirects()).get(slug);
+  if (moved) permanentRedirect(moved);
   const c = await getCollection(slug);
   if (!c) notFound();
 

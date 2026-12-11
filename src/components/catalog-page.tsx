@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
-import { KINDS, catalogPath, fitTitle, fromText, lowestPrice, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
+import { KINDS, catalogPath, drivetrainMismatch, fitTitle, fromText, lowestPrice, pageStats, popularListings, type PageStats, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
 import { money, partUrl } from "@/lib/inventory";
 import { codeOf, codePath, codesFor } from "@/lib/codes";
 import { specsFor } from "@/lib/specs";
@@ -99,7 +99,7 @@ function SpecText({ kind, spec, codes, make, year }: { kind: Kind; spec: string;
 function FitmentFacts({ kind, make, model, year, years, codes }: { kind: Kind; make: string; model: string; year?: number; years: Facet[]; codes: Set<string> }) {
   const k = KINDS[kind];
   const rows = (year ? [year] : years.map((y) => Number(y.name)))
-    .map((y) => ({ year: y, specs: specsFor(y, make, model, k.partType) }))
+    .map((y) => ({ year: y, specs: specsFor(y, make, model, k.partType).filter((spec) => !drivetrainMismatch({ model, spec })) }))
     .filter((r) => r.specs.length);
   if (!rows.length) return null;
   const vehicle = year ? `${year} ${make} ${model}` : `${make} ${model}`;
@@ -145,19 +145,73 @@ function FitmentFacts({ kind, make, model, year, years, codes }: { kind: Kind; m
   );
 }
 
+const miles = (n: number) => `${Math.round(n / 1000).toLocaleString("en-US")}K`;
+const range = ([a, b]: [number, number], fmt: (n: number) => string) => (a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`);
+const cleanSpec = (s: string) => s.replace(/[()]/g, "").replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ").trim();
+
+/**
+ * "At a glance" for a model or model-year page, written from what that page actually lists (how many units,
+ * which years, the price and mileage spread, the most common configurations), so no two pages say the same thing.
+ */
+function AtAGlance({ kind, vehicle, s }: { kind: Kind; vehicle: string; s: PageStats }) {
+  if (!s.count) return null;
+  const k = KINDS[kind];
+  const noun = s.count === 1 ? k.singular : `${k.singular}s`;
+  const facts: string[] = [];
+  facts.push(
+    `We have ${s.count.toLocaleString("en-US")} used ${vehicle} ${noun} listed${s.years && s.years[0] !== s.years[1] ? `, covering the ${s.years[0]}–${s.years[1]} model years` : ""}.`,
+  );
+  if (s.price) {
+    facts.push(
+      s.priced === s.count
+        ? `Every one has an upfront price: ${range(s.price, money)}.`
+        : `${s.priced.toLocaleString("en-US")} have an upfront price (${range(s.price, money)}); for the other ${(s.count - s.priced).toLocaleString("en-US")} we quote by text.`,
+    );
+  } else {
+    facts.push("These are priced by text: send your VIN and we reply with a delivered price.");
+  }
+  if (s.miles && s.miles[0] !== s.miles[1]) {
+    facts.push(`Donor mileage runs from ${miles(s.miles[0])} to ${miles(s.miles[1])} miles, so you can trade price against miles.`);
+  } else if (s.miles) {
+    facts.push(`Donor mileage is about ${miles(s.miles[0])} miles.`);
+  }
+  return (
+    <section className="mt-10 rounded-2xl border border-line bg-white p-6 shadow-card">
+      <h2 className="font-serif text-[1.7rem] leading-none">{vehicle} {k.plural.toLowerCase()} at a glance</h2>
+      <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink/80">{facts.join(" ")}</p>
+      {s.specs.length > 1 && (
+        <>
+          <h3 className="mt-5 text-sm font-semibold uppercase tracking-wider text-steel">Most listed configurations</h3>
+          <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+            {s.specs.map((x) => (
+              <li key={x.spec} className="flex justify-between gap-3 rounded-lg bg-paper px-3 py-2">
+                <span className="min-w-0 truncate">{cleanSpec(x.spec)}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{x.count}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 export async function CatalogPage({ kind, params }: { kind: Kind; params: Params }) {
   const r = await resolve(kind, params);
   const k = KINDS[kind];
   const { vehicle, title } = heading(kind, r);
   const f = { make: r.make?.name, model: r.model?.name, models: r.model?.names, year: r.year };
 
-  const [listings, makes, models, years, codeList] = await Promise.all([
-    listingsFor(kind, f),
+  const [latest, makes, models, years, codeList, stats] = await Promise.all([
+    r.model ? listingsFor(kind, f) : Promise.resolve([]),
     r.make ? Promise.resolve([]) : makesFor(kind),
     r.make && !r.model ? modelsFor(kind, r.make.name) : Promise.resolve([]),
     r.model && !r.year ? yearsFor(kind, r.make!.name, r.model.names) : Promise.resolve([]),
     r.model ? codesFor(kind) : Promise.resolve([]),
+    r.model ? pageStats(kind, r.make!.name, r.model.names, r.year) : Promise.resolve(null),
   ]);
+  // Model and year pages list their own units, newest first; hub and make pages lead with the most-stocked makes/models.
+  const listings = r.model ? latest : r.make ? await popularListings(kind, models, r.make.name) : await popularListings(kind, makes);
   const codes = new Set(codeList.map((c) => c.code));
   const facets = r.year ? null : r.model ? years : r.make ? models : makes;
   const total = r.year
@@ -227,6 +281,8 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
               : `Inspected used ${k.singular}s for domestic, Asian and European cars, trucks and SUVs. Choose your make to narrow it down, or run your VIN through the fit check. Every used ${k.singular} has a ${BUSINESS.warrantyAdj} warranty and ships free to repair shops.`}
           </p>
 
+          {stats && <AtAGlance kind={kind} vehicle={vehicle} s={stats} />}
+
           {facets && (
             <FacetLinks
               title={r.model ? `${r.make!.name} ${r.model.name} ${k.plural} by year` : r.make ? `${r.make.name} ${k.plural} by model` : `Used ${k.plural} by make`}
@@ -237,7 +293,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
 
           <section className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="font-serif text-[2rem] leading-none">{vehicle ? `${vehicle} ${k.plural}` : `Latest ${k.plural}`}</h2>
+              <h2 className="font-serif text-[2rem] leading-none">{r.model ? `${vehicle} ${k.plural}` : `Popular ${vehicle ? `${vehicle} ` : ""}${k.plural.toLowerCase()}`}</h2>
               {total > listings.length && <Link href={allHref} className="text-sm font-semibold underline">See all {total.toLocaleString()} →</Link>}
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { money } from "@/lib/inventory";
-import { groupStats, topCollections } from "@/lib/collections";
+import { collectionRedirects, groupStats, topCollections } from "@/lib/collections";
 import { PageHero, PageShell } from "@/components/site-chrome";
 
 export const dynamic = "force-dynamic"; // reads the database; nothing to prerender at build time
@@ -12,13 +12,13 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsIndex() {
-  const [groups, engines, trans] = await Promise.all([groupStats(), topCollections("engine", 60), topCollections("transmission", 60)]);
+  const [groups, engines, trans, moved] = await Promise.all([groupStats(), topCollections("engine", 60), topCollections("transmission", 60), collectionRedirects()]);
   const list = (title: string, rows: { slug: string; title: string; count: number; minPrice: number | null }[]) => (
     <section className="mt-12">
       <h2 className="headline text-[2rem]">{title}</h2>
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((c) => (
-          <Link key={c.slug} href={`/collections/${c.slug}`} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 transition hover:border-gold hover:shadow-card">
+          <Link key={c.slug} href={moved.get(c.slug) ?? `/collections/${c.slug}`} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 transition hover:border-gold hover:shadow-card">
             <span className="min-w-0">
               <span className="block truncate text-[14.5px] font-semibold">{c.title.replace(/\s+for sale$/i, "")}</span>
               <span className="block text-[12.5px] text-steel">{c.count.toLocaleString("en-US")} in stock{c.minPrice ? ` · from ${money(c.minPrice)}` : ""}</span>
