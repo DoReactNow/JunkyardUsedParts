@@ -80,17 +80,20 @@ export function parseUnits(units: unknown): CatalogUnit[] {
 }
 
 /**
- * The real units of a catalog listing, cheapest first, as checkout options. The tier is the unit's
- * position in Part.units, so it stays stable when prices change. Quote-only units (no price) are left out.
+ * The mileage and price options of a catalog listing, cheapest first, as checkout options. They come from the
+ * supplier network's catalog, so the page calls them options (not units on our shelf) and only two get a badge
+ * that means something: the cheapest ("Best value") and the lowest mileage ("Lowest miles"). The tier is the
+ * option's position in Part.units, so it stays stable when prices change. Quote-only ones (no price) are left out.
  */
 export function catalogUnits(units: unknown): UnitOption[] {
   const list = parseUnits(units)
     .map((u, tier) => ({ u, tier }))
     .filter(({ u }) => u.available && u.price && u.price > 0)
     .sort((a, b) => a.u.price! - b.u.price!);
+  const lowestMiles = list.reduce<number | null>((lo, { u }) => (u.miles && (lo === null || u.miles < lo) ? u.miles : lo), null);
   return list.map(({ u, tier }, i) => ({
     tier,
-    label: list.length === 1 ? "In stock" : i === 0 ? "Best value" : i === list.length - 1 ? "Lowest miles" : "Popular pick",
+    label: list.length === 1 ? "" : i === 0 ? "Best value" : u.miles && u.miles === lowestMiles ? "Lowest miles" : "",
     price: u.price!,
     miles: u.miles ?? 0,
   }));

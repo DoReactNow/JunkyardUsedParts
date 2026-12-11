@@ -313,7 +313,7 @@ export function PageHero({
             {crumbs.map((c, i) => (
               <span key={c.href + i} className="flex items-center gap-1.5">
                 {i > 0 && <span className="text-white/25">/</span>}
-                {i < crumbs.length - 1 ? <Link href={c.href} className="hover:text-gold-light">{c.name}</Link> : <span className="text-white/80">{c.name}</span>}
+                {i < crumbs.length - 1 ? <Link href={c.href} className="-my-3 inline-block py-3 hover:text-gold-light">{c.name}</Link> : <span className="text-white/80">{c.name}</span>}
               </span>
             ))}
           </nav>

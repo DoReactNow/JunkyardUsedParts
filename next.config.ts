@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }];
   },
+  // One public address for the index: requests for the internal path go to /sitemap.xml.
+  async redirects() {
+    return [{ source: "/sitemap-index.xml", destination: "/sitemap.xml", permanent: true }];
+  },
 };
 
 export default nextConfig;

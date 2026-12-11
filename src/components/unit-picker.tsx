@@ -59,10 +59,13 @@ export function UnitPicker({
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[13px] font-bold uppercase tracking-[0.14em]">{options.length > 1 ? "Choose your unit" : "Your unit"}</h2>
+        <h2 className="text-[13px] font-bold uppercase tracking-[0.14em]">{options.length > 1 ? "Choose mileage & price" : "Mileage & price"}</h2>
         <span className="text-[12.5px] text-steel">Ref <b className="font-semibold text-ink">{unitRef}</b></span>
       </div>
-      <div className="mt-3.5 grid gap-2.5" role="radiogroup" aria-label="Choose your unit">
+      <p className="mt-1.5 text-[12.5px] leading-snug text-steel">
+        {options.length > 1 ? "Options available through our supplier network. " : ""}We confirm the exact unit against your VIN and text you photos of it before it ships.
+      </p>
+      <div className="mt-3 grid gap-2.5" role="radiogroup" aria-label="Choose mileage and price">
         {options.map((o) => {
           const on = o.tier === tier;
           return (
@@ -87,7 +90,7 @@ export function UnitPicker({
                     {o.miles ? `${o.miles.toLocaleString()} miles` : "Mileage on request"}
                   </span>
                   <span className="mt-0.5 block text-[12px] text-steel">
-                    {BUSINESS.warrantyAdj} warranty{options.length > 1 && <> · <b className={on ? "text-gold-dark" : "text-steel"}>{o.label}</b></>}
+                    {BUSINESS.warrantyAdj} warranty{o.label && <> · <b className={on ? "text-gold-dark" : "text-steel"}>{o.label}</b></>}
                   </span>
                 </div>
               </div>

@@ -42,7 +42,7 @@ export default async function AboutPage() {
           </p>
           <h2>Where the parts come from</h2>
           <p>
-            Our units are pulled from low-mileage donor vehicles, checked over, cleaned and palletized for freight. Alongside the {total.toLocaleString("en-US")} units listed on this site,
+            Our units are pulled from donor vehicles, with the donor&apos;s mileage listed for each, then checked over, cleaned and palletized for freight. Alongside the {total.toLocaleString("en-US")} units listed on this site,
             we source from a network of {BUSINESS.networkSize} engines and transmissions, so if your vehicle isn&apos;t listed, text us the VIN and we&apos;ll usually find one within a day.
           </p>
         </div>

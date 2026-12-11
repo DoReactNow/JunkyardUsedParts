@@ -113,6 +113,27 @@ export function partUrl(p: Pick<Part, "slug">) {
   return `/parts/${p.slug}`;
 }
 
+/** Engine size from a spec line ("AT, 2.7L" → "2.7L"), when it states one. */
+export const displacement = (spec: string) => spec.match(/\b(\d{1,2}\.\d)\s*L\b/i)?.[1]?.concat("L") ?? null;
+
+/**
+ * What the part is, in the words people search with: "Automatic Transmission" rather than the supplier's "AT",
+ * "2.5L Engine" rather than "Engine". Falls back to the plain part type.
+ */
+export function partTypeLabel(partType: string, spec: string) {
+  if (partType === "Transmission") {
+    if (/\bCVT\b/i.test(spec)) return "CVT Transmission";
+    if (/^\s*(AT\b|automatic)/i.test(spec)) return "Automatic Transmission";
+    if (/^\s*(MT\b|manual)/i.test(spec)) return "Manual Transmission";
+    return "Transmission";
+  }
+  if (partType === "Engine") {
+    const size = displacement(spec);
+    return size ? `${size} Engine` : "Engine";
+  }
+  return partType;
+}
+
 export function money(n: number) {
   return `$${n.toLocaleString("en-US")}`;
 }

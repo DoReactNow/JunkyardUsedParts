@@ -43,5 +43,15 @@ export function pickPhotos(p: { make: string; model?: string; partType: string; 
 /** True for the shared stock photos (as opposed to photos of the actual unit uploaded in /admin). */
 export const isStockPhoto = (src: string) => src.startsWith("/img/catalog/");
 
+/**
+ * Smaller WebP copies of a catalog photo (480 and 800 px wide, made by scripts/catalog-webp.mjs) for listing
+ * cards, which show it at about 270–360 px. Null for any other image (uploaded photos), which keep their file.
+ */
+export function stockSrcSet(src: string) {
+  if (!isStockPhoto(src) || !src.endsWith(".jpg")) return null;
+  const base = src.slice(0, -4);
+  return `${base}-480.webp 480w, ${base}-800.webp 800w`;
+}
+
 /** Kept for older call sites: stock photos are used as they are. */
 export const cutout = (src: string) => src;

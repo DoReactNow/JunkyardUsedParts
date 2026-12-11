@@ -62,9 +62,13 @@ export type CollectionView = {
 
 const cleanTitle = (t: string) => t.replace(/\s+for sale$/i, "").replace(/^used\s+/i, "Used ");
 
+/** "Used Ford, Lincoln & Mercury Engines" → "Ford, Lincoln & Mercury engines" (brand names keep their capitals). */
+export const collectionNoun = (title: string) =>
+  title.replace(/^Used\s+/i, "").replace(/\s+for sale$/i, "").replace(/\b(Engines|Transmissions|Parts)\b/g, (w) => w.toLowerCase());
+
 function introFor(title: string, partType: string | null) {
-  const what = partType ? `${partType.toLowerCase()}s` : "engines and transmissions";
-  return `Every ${title.replace(/^Used\s+/i, "").toLowerCase()} unit below is listed with its real donor mileage and price. Units are inspected, matched to your VIN before they ship, covered by a 3-month warranty and shipped free to your repair shop. Not sure which one fits? Text us your VIN and we'll confirm the exact ${what.replace(/s$/, "")} for you.`;
+  const what = partType ? partType.toLowerCase() : "part";
+  return `Each of the ${collectionNoun(title)} below is listed with its real donor mileage and price. Units are inspected, matched to your VIN before they ship, covered by a 3-month warranty and shipped free to your repair shop. Not sure which one fits? Text us your VIN and we'll confirm the exact ${what} for you.`;
 }
 
 export async function getCollection(slug: string): Promise<CollectionView | null> {

@@ -1,3 +1,4 @@
+import { partTypeLabel } from "@/lib/inventory";
 import Link from "next/link";
 import { BUSINESS, TEL_HREF, smsWithBody } from "@/lib/business";
 import { catalogPath } from "@/lib/catalog";
@@ -119,11 +120,11 @@ export function ProductView(p: ProductViewProps) {
     <>
       <div className="border-b border-line bg-white">
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 px-4 py-3.5 text-[13px] text-steel md:px-6" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-ink">Home</Link>
+          <Link href="/" className="-my-3 inline-block py-3 hover:text-ink">Home</Link>
           {crumbs.map((c) => (
             <span key={c.href} className="flex items-center gap-1.5">
               <span className="text-line">/</span>
-              <Link href={c.href} className="hover:text-ink">{c.name}</Link>
+              <Link href={c.href} className="-my-3 inline-block py-3 hover:text-ink">{c.name}</Link>
             </span>
           ))}
           <span className="text-line">/</span>
@@ -141,12 +142,12 @@ export function ProductView(p: ProductViewProps) {
           {/* Column 2, Rows 1 & 2 (Right): Category badges, Title, and Sticky Buy Box */}
           <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
-              <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2.5 py-1 font-semibold text-ok"><span className="live-dot size-1.5 rounded-full bg-ok" />{p.options ? `${p.options.length} unit${p.options.length === 1 ? "" : "s"} in stock` : "Available to order"}</span>
+              <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2.5 py-1 font-semibold text-ok"><span className="live-dot size-1.5 rounded-full bg-ok" />{p.options && p.options.length > 1 ? `${p.options.length} mileage options` : "Available to order"}</span>
               <span className="rounded-full bg-sand px-2.5 py-1 text-steel">Inspected · VIN-matched</span>
               {p.stockNo && <span className="rounded-full bg-sand px-2.5 py-1 normal-case tracking-normal text-steel">Stock # {p.stockNo}</span>}
             </div>
             <header className="mt-3">
-              <h1 className="font-serif text-[2.2rem] leading-[1.05] sm:text-[2.7rem] text-ink">{vehicle} <span className="text-gold-dark">Used {p.partType}</span></h1>
+              <h1 className="font-serif text-[2.2rem] leading-[1.05] sm:text-[2.7rem] text-ink">{vehicle} <span className="text-gold-dark">Used {partTypeLabel(p.partType, p.spec ?? "")}</span></h1>
               {p.spec && <p className="mt-2 text-[15px] font-medium text-steel">{p.spec}</p>}
             </header>
             {p.notice && <p className="mt-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3 text-[14px] font-medium text-bad">{p.notice}</p>}

@@ -5,7 +5,9 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { money } from "@/lib/inventory";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
-import { collectionFacets, collectionRedirects, getCollection } from "@/lib/collections";
+import { collectionFacets, collectionNoun, collectionRedirects, getCollection } from "@/lib/collections";
+import { statsFor } from "@/lib/catalog";
+import { AtAGlance } from "@/components/at-a-glance";
 import { PageShell } from "@/components/site-chrome";
 import { PartCard } from "@/components/part-card";
 import { FitFinder } from "@/components/fit-finder";
@@ -56,10 +58,11 @@ export default async function CollectionPage({ params, searchParams }: { params:
   const where: Prisma.PartWhereInput = { ...c.where, ...(year ? { year } : {}), ...(sp.make ? { make: sp.make } : {}) };
 
   const filtered = Boolean(year || sp.make);
-  const [facets, parts, filteredTotal] = await Promise.all([
+  const [facets, parts, filteredTotal, stats] = await Promise.all([
     collectionFacets(c),
     db.part.findMany({ where, orderBy: SORTS[sort].orderBy, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
     filtered ? db.part.count({ where }) : Promise.resolve(null),
+    statsFor(`collection-stats:${slug}`, c.where),
   ]);
   const { years, makes, minPrice } = facets;
   const agg = { _count: facets.count };
@@ -177,6 +180,16 @@ export default async function CollectionPage({ params, searchParams }: { params:
               })}
               {page < pages && <Link className="btn-ghost !h-10" href={link({ page: String(page + 1) })}>Next →</Link>}
             </nav>
+          )}
+          {/* Summary of the whole collection, on the plain first page only (pages 2+ and filtered views would repeat it) */}
+          {page === 1 && !filtered && !sp.sort && (
+            <AtAGlance
+              heading={`${c.title} at a glance`}
+              what={`used ${collectionNoun(c.title)}`}
+              s={stats}
+              rowsTitle="Most listed makes"
+              rows={[...makes].sort((a, b) => b._count - a._count).slice(0, 6).map((m) => ({ label: m.make, count: m._count }))}
+            />
           )}
           <div className="mt-12">
             <FitFinder defaultType={c.partType === "Transmission" ? "Transmission" : "Engine"} />

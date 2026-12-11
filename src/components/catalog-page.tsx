@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
-import { KINDS, catalogPath, drivetrainMismatch, fitTitle, fromText, lowestPrice, pageStats, popularListings, type PageStats, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
+import { KINDS, catalogPath, drivetrainMismatch, fitTitle, fromText, lowestPrice, pageStats, popularListings, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
 import { money, partUrl } from "@/lib/inventory";
 import { codeOf, codePath, codesFor } from "@/lib/codes";
 import { specsFor } from "@/lib/specs";
 import { PageHero, PageShell } from "./site-chrome";
+import { AtAGlance, cleanSpec } from "./at-a-glance";
 import { PartCard } from "./part-card";
 import { VinCheck } from "./vin-check";
 import { AssuranceStrip } from "./assurance";
@@ -47,7 +48,8 @@ export async function catalogMetadata(kind: Kind, p: Params): Promise<Metadata> 
   const indexable = isIndexable(level, facet?.count ?? 0);
   return {
     ...(indexable ? {} : { robots: { index: false, follow: true } }),
-    title: fitTitle(title, from, BUSINESS.name),
+    // The hubs lead with the warranty: "used transmission with warranty" is how many people search.
+    title: level === "hub" ? fitTitle(title, ` with a ${BUSINESS.warrantyAdj.replace(/-(\w)/, (_, c: string) => `-${c.toUpperCase()}`)} Warranty`, BUSINESS.name) : fitTitle(title, from, BUSINESS.name),
     description: `${vehicle ? `${vehicle} used ${k.singular}s` : `Used ${k.singular}s`}${from}, VIN-matched, with a ${BUSINESS.warrantyAdj} warranty and photos before you buy. Shipped nationwide by ${BUSINESS.name}.`,
     alternates: { canonical: catalogPath(kind, r.make?.name, r.model?.name, r.year) },
   };
@@ -145,53 +147,30 @@ function FitmentFacts({ kind, make, model, year, years, codes }: { kind: Kind; m
   );
 }
 
-const miles = (n: number) => `${Math.round(n / 1000).toLocaleString("en-US")}K`;
-const range = ([a, b]: [number, number], fmt: (n: number) => string) => (a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`);
-const cleanSpec = (s: string) => s.replace(/[()]/g, "").replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ").trim();
-
 /**
- * "At a glance" for a model or model-year page, written from what that page actually lists (how many units,
- * which years, the price and mileage spread, the most common configurations), so no two pages say the same thing.
+ * On the two hubs: what the warranty covers, next to the listings. Searchers for "used transmission with warranty"
+ * get pages that pair stock with the terms, so the hub carries the essentials and links to the full policy.
  */
-function AtAGlance({ kind, vehicle, s }: { kind: Kind; vehicle: string; s: PageStats }) {
-  if (!s.count) return null;
+function WarrantySummary({ kind }: { kind: Kind }) {
   const k = KINDS[kind];
-  const noun = s.count === 1 ? k.singular : `${k.singular}s`;
-  const facts: string[] = [];
-  facts.push(
-    `We have ${s.count.toLocaleString("en-US")} used ${vehicle} ${noun} listed${s.years && s.years[0] !== s.years[1] ? `, covering the ${s.years[0]}–${s.years[1]} model years` : ""}.`,
-  );
-  if (s.price) {
-    facts.push(
-      s.priced === s.count
-        ? `Every one has an upfront price: ${range(s.price, money)}.`
-        : `${s.priced.toLocaleString("en-US")} have an upfront price (${range(s.price, money)}); for the other ${(s.count - s.priced).toLocaleString("en-US")} we quote by text.`,
-    );
-  } else {
-    facts.push("These are priced by text: send your VIN and we reply with a delivered price.");
-  }
-  if (s.miles && s.miles[0] !== s.miles[1]) {
-    facts.push(`Donor mileage runs from ${miles(s.miles[0])} to ${miles(s.miles[1])} miles, so you can trade price against miles.`);
-  } else if (s.miles) {
-    facts.push(`Donor mileage is about ${miles(s.miles[0])} miles.`);
-  }
+  const parts = kind === "used-engines"
+    ? "block, cylinder heads, crankshaft, camshafts, pistons, rods and other internal moving parts"
+    : "case, valve body, gear sets, clutch packs and other internal parts";
+  const points = [
+    `${BUSINESS.warranty} from the delivery date on every used ${k.singular}.`,
+    `Covers internal mechanical failure: the ${parts}.`,
+    `Report a problem within ${BUSINESS.replacementDays} days of delivery. On an approved claim we collect the unit and ship a replacement, freight paid both ways, or refund you if none is available.`,
+    "Labor, fluids and bolt-on parts such as sensors and solenoids are not included. Have it installed by a licensed shop and keep the invoice.",
+  ];
   return (
-    <section className="mt-10 rounded-2xl border border-line bg-white p-6 shadow-card">
-      <h2 className="font-serif text-[1.7rem] leading-none">{vehicle} {k.plural.toLowerCase()} at a glance</h2>
-      <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink/80">{facts.join(" ")}</p>
-      {s.specs.length > 1 && (
-        <>
-          <h3 className="mt-5 text-sm font-semibold uppercase tracking-wider text-steel">Most listed configurations</h3>
-          <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
-            {s.specs.map((x) => (
-              <li key={x.spec} className="flex justify-between gap-3 rounded-lg bg-paper px-3 py-2">
-                <span className="min-w-0 truncate">{cleanSpec(x.spec)}</span>
-                <span className="shrink-0 font-semibold tabular-nums">{x.count}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+    <section className="mt-10 rounded-2xl border border-gold/40 bg-gold-light/10 p-6">
+      <h2 className="font-serif text-[1.7rem] leading-none">Every used {k.singular} comes with a {BUSINESS.warrantyAdj} warranty</h2>
+      <ul className="mt-4 space-y-2 text-[15px] leading-relaxed text-ink/80">
+        {points.map((p) => (
+          <li key={p} className="flex gap-2.5"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" />{p}</li>
+        ))}
+      </ul>
+      <Link href="/warranty" className="mt-4 inline-block text-sm font-semibold underline">Read the full warranty terms</Link>
     </section>
   );
 }
@@ -281,7 +260,17 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
               : `Inspected used ${k.singular}s for domestic, Asian and European cars, trucks and SUVs. Choose your make to narrow it down, or run your VIN through the fit check. Every used ${k.singular} has a ${BUSINESS.warrantyAdj} warranty and ships free to repair shops.`}
           </p>
 
-          {stats && <AtAGlance kind={kind} vehicle={vehicle} s={stats} />}
+          {stats && (
+            <AtAGlance
+              heading={`${vehicle} ${k.plural.toLowerCase()} at a glance`}
+              what={`used ${vehicle} ${k.plural.toLowerCase()}`}
+              s={stats}
+              rowsTitle="Most listed configurations"
+              rows={stats.specs.map((x) => ({ label: cleanSpec(x.spec), count: x.count }))}
+            />
+          )}
+
+          {!r.make && <WarrantySummary kind={kind} />}
 
           {facets && (
             <FacetLinks

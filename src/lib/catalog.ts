@@ -145,8 +145,13 @@ export type PageStats = {
 };
 
 export function pageStats(kind: Kind, make: string, models: string[], year?: number): Promise<PageStats> {
-  return cached(`page-stats:${kind}:${make.toLowerCase()}:${models.join("|")}:${year ?? ""}`, CATALOG_TTL, async () => {
-    const where = { ...avail(kind), make: ci(make), ...modelWhere(models), ...(year ? { year } : {}) };
+  const where = { ...avail(kind), make: ci(make), ...modelWhere(models), ...(year ? { year } : {}) };
+  return statsFor(`page-stats:${kind}:${make.toLowerCase()}:${models.join("|")}:${year ?? ""}`, where);
+}
+
+/** The same summary for any set of listings (collections use it); `key` names it in the cache. */
+export function statsFor(key: string, where: Prisma.PartWhereInput): Promise<PageStats> {
+  return cached(key, CATALOG_TTL, async () => {
     const [all, priced, specs] = await Promise.all([
       db.part.aggregate({ where, _count: true, _min: { year: true, mileage: true }, _max: { year: true, mileage: true } }),
       db.part.aggregate({ where: { ...where, price: { gt: 0 } }, _count: true, _min: { price: true }, _max: { price: true } }),

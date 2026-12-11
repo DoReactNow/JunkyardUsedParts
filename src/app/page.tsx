@@ -61,7 +61,7 @@ export default async function Home() {
               Used Engines &amp; Transmissions, <span className="text-gold-grad">Matched to Your VIN</span>
             </h1>
             <p className="mt-6 max-w-xl text-[17.5px] leading-relaxed text-white/75">
-              Inspected, low-mileage units with real donor mileage and upfront prices. {BUSINESS.warrantyAdj.replace(/^./, (c) => c.toUpperCase())} warranty and free shipping to your repair shop. Real photos of your unit on request.
+              Inspected units with the real donor mileage and an upfront price on each. {BUSINESS.warrantyAdj.replace(/^./, (c) => c.toUpperCase())} warranty and free shipping to your repair shop. Real photos of your unit on request.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href={smsWithBody("Hi, I need a part. My VIN is: ")} className="btn-gold !h-[54px] !px-7 text-[16px]" data-track="text_click">

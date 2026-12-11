@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Part } from "@prisma/client";
-import { money, partUrl, warrantyAdj } from "@/lib/inventory";
-import { isStockPhoto, pickPhotos } from "@/lib/photos";
+import { money, partUrl, warrantyAdj, displacement } from "@/lib/inventory";
+import { isStockPhoto, pickPhotos, stockSrcSet } from "@/lib/photos";
 
 type ImgPart = Pick<Part, "imageUrl" | "partType" | "make" | "model" | "spec"> & { photos?: string[] };
 
@@ -38,18 +38,26 @@ export function PartCard({ part }: { part: Part }) {
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-lift"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-ink-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img.files[0]} alt={partImageAlt(part)} width={1200} height={800} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+        {stockSrcSet(img.files[0]) ? (
+          <picture>
+            <source type="image/webp" srcSet={stockSrcSet(img.files[0])!} sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw" />
+            <img src={img.files[0]} alt={partImageAlt(part)} width={1200} height={800} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+          </picture>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img.files[0]} alt={partImageAlt(part)} width={1200} height={800} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+        )}
         <span className="absolute left-3 top-3 rounded-md bg-ink/85 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white">Used {part.partType}</span>
         {units > 1 && (
           <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-bold text-ink">
-            <span className="size-1.5 rounded-full bg-ok" /> {units} units · pick your mileage
+            <span className="size-1.5 rounded-full bg-ok" /> {units} mileage options
           </span>
         )}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="text-[16px] font-bold leading-snug">
           {part.year} {part.make} {part.model}
+          {displacement(part.spec) && <span className="font-semibold text-steel"> · {displacement(part.spec)}</span>}
         </h3>
         {part.spec && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-steel">{part.spec}</p>}
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5 mt-4">

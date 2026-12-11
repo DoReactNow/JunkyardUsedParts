@@ -9,7 +9,7 @@ import { BUSINESS, siteUrl } from "@/lib/business";
 import { catalogPath, drivetrainMismatch, type Kind } from "@/lib/catalog";
 import { normalizeModel } from "@/lib/models";
 import { db } from "@/lib/db";
-import { money, partUrl, warrantyAdj } from "@/lib/inventory";
+import { money, partUrl, warrantyAdj, partTypeLabel } from "@/lib/inventory";
 import { salesSummary } from "@/lib/site-data";
 import { listedOptions } from "@/lib/unit-options";
 import { recordRefView } from "@/lib/refs";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Full spec titles run past 100 characters; search results show about 60.
   const miles = part.mileage ? `, ${Math.round(part.mileage / 1000)}K Miles` : "";
   const code = await listedCode(part);
-  const name = `${part.year} ${part.make} ${part.model} Used ${code ? `${codeShort(code.kind, code.code, code.size)} ` : ""}${part.partType}`;
+  const name = `${part.year} ${part.make} ${part.model} Used ${code ? `${codeShort(code.kind, code.code, code.size)} ${part.partType}` : partTypeLabel(part.partType, part.spec)}`;
   const tail = ` ${part.price > 0 ? money(part.price) : "Text us for a price"}, with a ${warrantyAdj(part.warranty)} warranty from ${BUSINESS.name}.`;
   const spec = part.title.length + tail.length <= 158 ? part.title : `${part.title.slice(0, 154 - tail.length).replace(/\s+\S*$/, "")}…`;
   const full = `${name}${miles}`;
