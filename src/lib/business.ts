@@ -5,8 +5,8 @@ export const BUSINESS = {
   phoneDisplay: "(904) 481-5300",
   phoneE164: "+19044815300",
   // texts (the RingCentral number; also RINGCENTRAL_FROM_NUMBER in deploy.yml)
-  smsDisplay: "(847) 929-8958",
-  smsE164: "+18479298958",
+  smsDisplay: "(904) 902-4747",
+  smsE164: "+19049024747",
   email: "support@JunkyardUsedParts.com",
   street: "2727 75th St W",
   city: "Bradenton",
