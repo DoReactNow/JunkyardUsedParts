@@ -235,7 +235,7 @@ jobs:
 
             # 5b. Show whether texting connected: the app's RingCentral sign-in and webhook check at startup
             # (subscription id or the error; never a credential). Informational, never fails the deploy.
-            sleep 25
+            sleep 60
             echo "== texting status"
             docker logs --since 5m jup_app 2>&1 | grep -i "\[ringcentral\]" | tail -5 || true
 
