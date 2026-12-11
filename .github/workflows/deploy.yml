@@ -144,9 +144,9 @@ jobs:
           STAFF_ALERT_PHONE: ${{ secrets.STAFF_ALERT_PHONE }}
           SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
           SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
-          SMTP_USER: ${{ vars.SMTP_USER }}
+          SMTP_USER: ${{ vars.SMTP_USER || secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          NOTIFY_TO: ${{ vars.NOTIFY_TO || 'support@junkyardusedparts.com' }}
+          NOTIFY_TO: ${{ vars.NOTIFY_TO || secrets.NOTIFY_TO || 'support@junkyardusedparts.com' }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           CONNECT_LEAD_WEBHOOK_URL: ${{ secrets.CONNECT_LEAD_WEBHOOK_URL }}
@@ -236,8 +236,8 @@ jobs:
             # 5b. Show whether texting connected: the app's RingCentral sign-in and webhook check at startup
             # (subscription id or the error; never a credential). Informational, never fails the deploy.
             sleep 60
-            echo "== texting status"
-            docker logs --since 5m jup_app 2>&1 | grep -i "\[ringcentral\]" | tail -5 || true
+            echo "== texting and email status"
+            docker logs --since 5m jup_app 2>&1 | grep -iE "\[(ringcentral|email)\]" | tail -6 || true
 
             # 6. Load the catalog when it changed or when asked. Runs inside the memory-capped app container.
             if [ "$FORCE_IMPORT" = yes ] || [ "$(cat .catalog-hash 2>/dev/null)" != "$CATALOG_HASH" ]; then

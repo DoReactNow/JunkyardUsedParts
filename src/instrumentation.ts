@@ -12,6 +12,14 @@ export async function register() {
   const { ensureInboundSubscription } = await import("./lib/ringcentral");
   const { noteInbound, pollInbound, removeDirectTextLeads, sweepTextsWithoutLead } = await import("./lib/inbound");
   const { processConnectOutbox } = await import("./lib/connect");
+  const { verifyEmail } = await import("./lib/email");
+
+  // Email alerts: check the SMTP sign-in once at startup, so the deploy log shows whether alerts can go out.
+  setTimeout(() => {
+    verifyEmail()
+      .then((r) => console.log(`[email] ${r}`))
+      .catch((e) => console.error(`[email] SMTP sign-in failed: ${String(e instanceof Error ? e.message : e).slice(0, 300)}`));
+  }, 20_000);
 
   // Warm the catalog summaries (engine codes, stock counts, facets) so the first visitors after a deploy
   // don't wait for them. Runs once, a few seconds after start, at the same pace as a normal page view.

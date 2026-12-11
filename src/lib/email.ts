@@ -17,6 +17,13 @@ function getTransport() {
   return transport;
 }
 
+/** Checks the SMTP sign-in (no email is sent). For the startup log: "ok" or the error, never the password. */
+export async function verifyEmail(): Promise<string> {
+  if (!emailLive()) return "not configured (demo mode)";
+  await getTransport().verify();
+  return `ok: sending as ${process.env.SMTP_USER}, alerts to ${process.env.NOTIFY_TO || BUSINESS.email}`;
+}
+
 export async function emailStaff(subject: string, text: string) {
   if (!emailLive()) return;
   try {
