@@ -133,11 +133,11 @@ export function listingsFor(kind: Kind, f: { make?: string; models?: string[]; y
 }
 
 /**
- * Minimum listings for a catalog page to be indexed. Year and model pages with only one or two units are
+ * Minimum listings for a catalog page to be indexed. Year and model pages with only a few units are
  * near-copies of each other and of the product page, so they stay live for shoppers but are noindex,follow
  * and left out of the sitemap. Hubs and make pages are always indexed.
  */
-export const MIN_INDEXABLE = { model: 2, year: 3 } as const;
+export const MIN_INDEXABLE = { model: 3, year: 5 } as const;
 
 export function isIndexable(level: "hub" | "make" | "model" | "year", count: number) {
   return level === "hub" || level === "make" || count >= MIN_INDEXABLE[level];

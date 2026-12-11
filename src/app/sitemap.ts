@@ -8,33 +8,36 @@ import { GUIDES } from "@/lib/guides";
 
 export const dynamic = "force-dynamic";
 
-// Search engines accept at most 50,000 URLs per sitemap file. Sitemap 0 holds the site pages, catalog,
-// code and collection pages; sitemaps 1..n hold product pages in chunks.
+// Search engines accept at most 50,000 URLs per sitemap file. Files are split by page type so Search Console
+// shows indexing per type: 0 = site pages, collections, make hubs and engine-code pages; 1 = model and model-year
+// pages; 2..n = product pages in chunks. Units without a price are noindex (see parts/[slug]) and left out.
 const CHUNK = 40_000;
+const FIRST_PRODUCT_FILE = 2;
+const listedPart = { status: "available", price: { gt: 0 } };
 
 // The sitemap routes are fixed when the app is built (there's no database then), so enough slots are
 // reserved for up to MAX_FILES * CHUNK products; unused ones are empty. robots.txt lists only the ones in use.
 const MAX_FILES = 6;
 
 export async function generateSitemaps() {
-  return Array.from({ length: MAX_FILES + 1 }, (_, id) => ({ id }));
+  return Array.from({ length: FIRST_PRODUCT_FILE + MAX_FILES }, (_, id) => ({ id }));
 }
 
 /** Sitemap ids that actually hold URLs right now (for robots.txt). */
 export async function sitemapsInUse() {
-  const n = await db.part.count({ where: { status: "available" } });
-  return Array.from({ length: Math.min(MAX_FILES, Math.ceil(n / CHUNK)) + 1 }, (_, id) => ({ id }));
+  const n = await db.part.count({ where: listedPart });
+  return Array.from({ length: FIRST_PRODUCT_FILE + Math.min(MAX_FILES, Math.ceil(n / CHUNK)) }, (_, id) => ({ id }));
 }
 
 export default async function sitemap({ id }: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const n = Number(await id);
-  if (n > 0) {
+  if (n >= FIRST_PRODUCT_FILE) {
     const parts = await db.part.findMany({
-      where: { status: "available" },
+      where: listedPart,
       select: { slug: true, updatedAt: true },
       orderBy: { id: "asc" },
-      skip: (n - 1) * CHUNK,
+      skip: (n - FIRST_PRODUCT_FILE) * CHUNK,
       take: CHUNK,
     });
     return parts.map((p) => ({ url: `${base}/parts/${p.slug}`, lastModified: p.updatedAt }));
@@ -45,6 +48,10 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
     "/warranty", "/warranty-claim", "/shipping-returns", "/faq", "/repair-shops", "/contact", "/privacy", "/terms",
   ];
   const catalog = await allCatalogPaths();
+  const toEntry = (p: { path: string; lastModified?: Date }) => ({ url: `${base}${p.path}`, ...(p.lastModified ? { lastModified: p.lastModified } : {}) });
+  // Model and model-year pages: /used-engines/{make}/{model}(/{year}); code pages live under /{kind}/code/.
+  const deep = (p: { path: string }) => p.path.split("/").filter(Boolean).length >= 3 && !p.path.includes("/code");
+  if (n === 1) return catalog.filter(deep).map(toEntry);
   const codes: { path: string; lastModified?: Date }[] = [];
   for (const kind of Object.keys(KINDS) as Kind[]) {
     const list = await codesFor(kind);
@@ -57,6 +64,6 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
     ...pages.map((p) => ({ url: `${base}${p}` })),
     ...GROUPS.map((g) => ({ url: `${base}/collections/${g.slug}` })),
     ...collections.map((c) => ({ url: `${base}/collections/${c.slug}`, lastModified: c.updatedAt })),
-    ...[...catalog, ...codes].map((p) => ({ url: `${base}${p.path}`, ...(p.lastModified ? { lastModified: p.lastModified } : {}) })),
+    ...[...catalog.filter((p) => !deep(p)), ...codes].map(toEntry),
   ];
 }

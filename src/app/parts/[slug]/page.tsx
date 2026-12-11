@@ -33,12 +33,38 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const spec = part.title.length + tail.length <= 158 ? part.title : `${part.title.slice(0, 154 - tail.length).replace(/\s+\S*$/, "")}…`;
   const full = `${name}${miles}`;
   return {
+    // Units without a price have nothing a searcher can act on yet: kept live for shoppers, out of the index.
+    ...(part.price > 0 ? {} : { robots: { index: false, follow: true } }),
     // The layout adds " | Junkyard Used Parts"; past ~65 characters drop it so the part itself stays visible.
     title: full.length + 16 > 65 ? { absolute: full } : full,
     description: `${spec}.${tail}`,
     alternates: { canonical: `/parts/${part.slug}` },
+    // Share previews show the part (its own photo, or the labelled example photo) instead of the site card.
+    openGraph: { images: [partImages(part).files[0]] },
   };
 }
+
+/**
+ * Free freight to a repair shop in the lower 48 (what /shipping-returns and /our-process say): carrier pickup in
+ * 1–3 business days, most deliveries 5–7 days after ordering. Home delivery and Alaska/Hawaii are quoted by text,
+ * so they are not listed as free.
+ */
+const LOWER_48 = [
+  "AL", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI",
+  "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX",
+  "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+];
+const SHOP_SHIPPING = {
+  "@type": "OfferShippingDetails",
+  shippingLabel: "Free freight to a repair shop",
+  shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "USD" },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "US", addressRegion: LOWER_48 },
+  deliveryTime: {
+    "@type": "ShippingDeliveryTime",
+    handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
+    transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
+  },
+};
 
 /** The engine or transmission code page this part belongs on (5.7L HEMI, LMG, 4L60E), when that page exists. */
 async function listedCode(part: Part) {
@@ -119,6 +145,7 @@ function productJsonLd(part: Part, sold: boolean) {
         ...(months
           ? { warranty: { "@type": "WarrantyPromise", durationOfWarranty: { "@type": "QuantitativeValue", value: months, unitCode: "MON" } } }
           : {}),
+        shippingDetails: SHOP_SHIPPING,
         hasMerchantReturnPolicy: {
           "@type": "MerchantReturnPolicy",
           applicableCountry: "US",

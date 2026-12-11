@@ -176,7 +176,8 @@ export function ContactDock() {
   return (
     <div className="contact-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-2.5 transition-transform duration-300 sm:bottom-3 sm:p-0">
       <div className="pointer-events-auto w-full max-w-[560px] rounded-2xl border border-white/10 bg-ink/95 p-2 text-white shadow-[0_20px_50px_-12px_rgb(0_0_0/0.6)] backdrop-blur">
-        <div className="px-2 pb-1.5 text-center text-[11.5px] text-white/60">
+        {/* Phone-hours line only on larger screens: on phones it made the dock cover too much of the page */}
+        <div className="hidden px-2 pb-1.5 text-center text-[11.5px] text-white/60 sm:block">
           <OpenStatus className="justify-center" />
         </div>
         <div className="grid grid-cols-3 gap-1.5">

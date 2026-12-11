@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero, PageShell } from "@/components/site-chrome";
 import { BUSINESS, TEL_HREF, siteUrl, smsWithBody } from "@/lib/business";
-import { GUIDES } from "@/lib/guides";
+import { GUIDES, guideDates } from "@/lib/guides";
 import { ChatIcon, PhoneIcon } from "@/components/icons";
 
 type P = { params: Promise<{ slug: string }> };
@@ -23,6 +23,8 @@ export default async function Page({ params }: P) {
   if (!g) notFound();
   const others = GUIDES.filter((x) => x.slug !== g.slug);
   const base = siteUrl();
+  const dates = guideDates(g);
+  const updatedLabel = new Date(`${dates.updated}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -31,6 +33,9 @@ export default async function Page({ params }: P) {
       description: g.description,
       url: `${base}/guides/${g.slug}`,
       mainEntityOfPage: `${base}/guides/${g.slug}`,
+      datePublished: dates.published,
+      dateModified: dates.updated,
+      image: `${base}/brand/og.png`,
       author: { "@type": "Organization", name: BUSINESS.name, url: base },
       publisher: { "@id": `${base}/#business` },
     },
@@ -49,7 +54,7 @@ export default async function Page({ params }: P) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PageHero
         crumbs={[{ name: "Home", href: "/" }, { name: "Guides", href: "/guides" }, { name: g.title, href: `/guides/${g.slug}` }]}
-        eyebrow={`${g.eyebrow} · ${g.minutes} min read`}
+        eyebrow={`${g.eyebrow} · ${g.minutes} min read · Updated ${updatedLabel}`}
         title={g.title}
       >
         {g.description}
@@ -61,7 +66,7 @@ export default async function Page({ params }: P) {
             <div className="font-serif text-[1.7rem] leading-none">Need the right part?</div>
             <p className="mt-2 text-sm leading-relaxed text-white/60">Text your VIN and a specialist will match it for you. {BUSINESS.contactHours}.</p>
             <a href={smsWithBody("Hi, I need a part. My VIN is: ")} className="btn-gold mt-5 w-full text-sm"><ChatIcon /> Text your VIN</a>
-            <a href={TEL_HREF} className="btn-outline-light mt-2 w-full text-sm"><PhoneIcon /> {BUSINESS.phoneDisplay}</a>
+            <a href={TEL_HREF} className="btn-outline-light mt-2 w-full text-sm"><PhoneIcon /> Call {BUSINESS.phoneDisplay}</a>
           </div>
           <div className="card p-6">
             <div className="eyebrow">More guides</div>

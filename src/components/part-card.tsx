@@ -39,7 +39,7 @@ export function PartCard({ part }: { part: Part }) {
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-ink-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img.files[0]} alt={partImageAlt(part)} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+        <img src={img.files[0]} alt={partImageAlt(part)} width={1200} height={800} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
         <span className="absolute left-3 top-3 rounded-md bg-ink/85 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white">Used {part.partType}</span>
         {units > 1 && (
           <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-bold text-ink">

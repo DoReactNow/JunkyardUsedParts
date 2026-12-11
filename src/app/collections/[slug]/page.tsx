@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { money } from "@/lib/inventory";
-import { BUSINESS, smsWithBody } from "@/lib/business";
+import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
 import { collectionFacets, getCollection } from "@/lib/collections";
 import { PageShell } from "@/components/site-chrome";
 import { PartCard } from "@/components/part-card";
@@ -73,8 +73,29 @@ export default async function CollectionPage({ params, searchParams }: { params:
     return `/collections/${slug}${s ? `?${s}` : ""}`;
   };
 
+  const base = siteUrl();
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${base}/` },
+        { "@type": "ListItem", position: 2, name: "Collections", item: `${base}/collections` },
+        { "@type": "ListItem", position: 3, name: c.title, item: `${base}/collections/${c.slug}` },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: c.title,
+      numberOfItems: total,
+      itemListElement: parts.map((p, i) => ({ "@type": "ListItem", position: (page - 1) * PER_PAGE + i + 1, url: `${base}/parts/${p.slug}`, name: p.title })),
+    },
+  ];
+
   return (
     <PageShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <section className="relative overflow-hidden bg-ink text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />

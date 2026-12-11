@@ -2,7 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BUSINESS } from "./business";
 
-export type Guide = { slug: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode };
+export type Guide = { slug: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode; published?: string; updated?: string };
+
+/** When the guides went up (ISO date). Give a guide its own `updated` when its text changes. */
+export const GUIDES_PUBLISHED = "2026-12-11";
+export const guideDates = (g: Guide) => ({ published: g.published ?? GUIDES_PUBLISHED, updated: g.updated ?? g.published ?? GUIDES_PUBLISHED });
 
 const Note = ({ children }: { children: ReactNode }) => (
   <div className="my-6 rounded-2xl border border-gold/40 bg-gold-light/15 px-5 py-4 text-[15px] text-ink/80">{children}</div>

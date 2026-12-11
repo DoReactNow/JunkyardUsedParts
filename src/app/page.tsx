@@ -54,7 +54,7 @@ export default async function Home() {
         <div className="grain pointer-events-none absolute inset-0" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-10 md:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:pb-20 lg:pt-16">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.18em] text-white/80">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.08em] text-white/80 sm:text-[12px] sm:tracking-[0.18em]">
               <span className="live-dot size-2 rounded-full bg-[#3ecf7a]" /> Live inventory · {fmt(total)} units listed
             </div>
             <h1 className="headline mt-5 text-[3rem] leading-[0.95] sm:text-[4.2rem] lg:text-[4.9rem]">
@@ -68,7 +68,7 @@ export default async function Home() {
                 <ChatIcon /> Text your VIN for a free fit check
               </a>
               <a href={TEL_HREF} className="btn-outline-light !h-[54px] !px-6 text-[16px]" data-track="call_click">
-                <PhoneIcon /> {BUSINESS.phoneDisplay}
+                <PhoneIcon /> Call {BUSINESS.phoneDisplay}
               </a>
             </div>
             <ul className="mt-9 grid max-w-xl grid-cols-2 gap-x-6 gap-y-3 text-[14.5px] text-white/80 sm:grid-cols-4">

@@ -26,6 +26,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   const veh = [sp.year, sp.make, sp.model].filter(Boolean).join(" ");
   return {
     title: veh ? `${veh} ${what}` : what,
+    // Filtered listings (?type=&make=&model=) duplicate the /used-engines and /used-transmissions pages.
+    ...(Object.keys(sp).length ? { robots: { index: false, follow: true } } : {}),
     description: `${veh ? `${veh} ${what.toLowerCase()}` : what}, VIN-matched, with a ${BUSINESS.warrantyAdj} warranty and free delivery to repair shops. Shipped nationwide by ${BUSINESS.name}.`,
   };
 }

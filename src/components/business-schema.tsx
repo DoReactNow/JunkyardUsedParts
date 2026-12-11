@@ -48,6 +48,21 @@ export function businessJsonLd() {
             email: BUSINESS.email,
             areaServed: "US",
             availableLanguage: "English",
+            hoursAvailable: {
+              "@type": "OpeningHoursSpecification",
+              dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+              opens: hh(OPEN_HOUR),
+              closes: hh(CLOSE_HOUR),
+            },
+          },
+          {
+            // The texting line, answered 7 days a week (calls go to the main number on weekdays).
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            telephone: BUSINESS.smsE164,
+            description: `Text messages, answered ${BUSINESS.textHours}`,
+            areaServed: "US",
+            availableLanguage: "English",
           },
         ],
       },
@@ -58,6 +73,11 @@ export function businessJsonLd() {
         name: BUSINESS.name,
         publisher: { "@id": org },
         inLanguage: "en-US",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: `${url}/search?q={search_term_string}` },
+          "query-input": "required name=search_term_string",
+        },
       },
     ],
   };
