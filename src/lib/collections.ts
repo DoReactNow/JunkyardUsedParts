@@ -4,6 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { pickPhotos } from "./photos";
+import { CATALOG_TTL, cached } from "./memo";
 
 export type Group = { slug: string; title: string; makes: string[]; partType: "Engine" | "Transmission"; badge?: string };
 
@@ -31,7 +32,10 @@ export const groupImage = (g: Group) => pickPhotos({ make: g.makes[0], partType:
 export type GroupStat = Group & { count: number; from: number | null; image: string };
 
 /** In-stock count and lowest price for each group (one grouped query). */
-export async function groupStats(): Promise<GroupStat[]> {
+export function groupStats(): Promise<GroupStat[]> {
+  return cached("group-stats", CATALOG_TTL, computeGroupStats);
+}
+async function computeGroupStats(): Promise<GroupStat[]> {
   const rows = await db.part.groupBy({ by: ["make", "partType"], where: { status: "available" }, _count: true, _min: { price: true } });
   return GROUPS.map((g) => {
     const hit = rows.filter((r) => r.partType === g.partType && g.makes.includes(r.make));
@@ -83,10 +87,38 @@ export async function getCollection(slug: string): Promise<CollectionView | null
 }
 
 /** Featured imported collections for the directory page and footers, largest first. */
-export async function topCollections(kind?: "engine" | "transmission", take = 24) {
-  return db.collection.findMany({
-    where: { count: { gte: 3 }, ...(kind ? { kind } : {}) },
-    orderBy: [{ count: "desc" }],
-    take,
+export function topCollections(kind?: "engine" | "transmission", take = 24) {
+  return cached(`top-collections:${kind ?? "all"}:${take}`, CATALOG_TTL, () =>
+    db.collection.findMany({ where: { count: { gte: 3 }, ...(kind ? { kind } : {}) }, orderBy: [{ count: "desc" }], take }),
+  );
+}
+
+/** Year and make filters, unit count and lowest price for one collection page. */
+export function collectionFacets(c: CollectionView) {
+  return cached(`collection-facets:${c.slug}`, CATALOG_TTL, async () => {
+    const [years, makes, agg, priced] = await Promise.all([
+      db.part.groupBy({ by: ["year"], where: c.where, _count: true, orderBy: { year: "desc" } }),
+      db.part.groupBy({ by: ["make"], where: c.where, _count: true, orderBy: { make: "asc" } }),
+      db.part.count({ where: c.where }),
+      db.part.aggregate({ where: { ...c.where, price: { gt: 0 } }, _min: { price: true } }),
+    ]);
+    return { years, makes, count: agg, minPrice: priced._min.price };
+  });
+}
+
+/** Home page summary: stock per part type and a strip of recently listed units, one per make. */
+export function homeSummary() {
+  return cached("home-summary", CATALOG_TTL, async () => {
+    const [counts, recent] = await Promise.all([
+      db.part.groupBy({ by: ["partType"], where: { status: "available" }, _count: true }),
+      db.part.findMany({
+        where: { status: "available", year: { gte: 2010 }, price: { gte: 900, lte: 4500 } },
+        orderBy: { updatedAt: "desc" },
+        take: 400,
+      }),
+    ]);
+    const seen = new Set<string>();
+    const latest = recent.filter((p) => !seen.has(p.make) && seen.add(p.make)).slice(0, 12);
+    return { counts: counts.map((c) => ({ partType: c.partType, count: c._count })), latest };
   });
 }

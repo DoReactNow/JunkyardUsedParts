@@ -11,6 +11,7 @@ import data from "@/data/specs.json";
 import { db } from "./db";
 import { KINDS, type Kind } from "./catalog";
 import { modelSlug, normalizeModel } from "./models";
+import { CATALOG_TTL, cached } from "./memo";
 
 /** Fewer listed units than this: no page (404), so every code page has real inventory on it. */
 export const MIN_CODE_LISTINGS = 3;
@@ -217,19 +218,9 @@ export const codePath = (kind: Kind, code: string) => `/${kind}/code/${code.toLo
 export type CodeFacet = { code: string; count: number; from: number; to: number; size: string | null; updated: Date; makes: string[] };
 
 /** Every code with at least MIN_CODE_LISTINGS listed units, most units first. */
-// codesFor scans every listing of a kind (tens of thousands of rows), so results are kept for a while.
-const CODES_TTL = 30 * 60_000;
-const codesCache = new Map<Kind, { at: number; value: Promise<CodeFacet[]> }>();
-
+// codesFor scans every listing of a kind (tens of thousands of rows): cached, refreshed in the background.
 export function codesFor(kind: Kind): Promise<CodeFacet[]> {
-  const hit = codesCache.get(kind);
-  if (hit && Date.now() - hit.at < CODES_TTL) return hit.value;
-  const value = computeCodes(kind).catch((e) => {
-    codesCache.delete(kind);
-    throw e;
-  });
-  codesCache.set(kind, { at: Date.now(), value });
-  return value;
+  return cached(`codes:${kind}`, CATALOG_TTL, () => computeCodes(kind));
 }
 
 async function computeCodes(kind: Kind): Promise<CodeFacet[]> {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { CATALOG_TTL, cached } from "@/lib/memo";
 import { money } from "@/lib/inventory";
 import { BUSINESS } from "@/lib/business";
 import { codeName, codePath, codesFor } from "@/lib/codes";
@@ -17,7 +18,7 @@ type Row = { make: string; partType: string; _count: number; _min: { price: numb
 
 export default async function PriceGuide() {
   const [rows, eng, trans] = await Promise.all([
-    db.part.groupBy({ by: ["make", "partType"], where: { status: "available", price: { gt: 0 } }, _count: true, _min: { price: true }, _max: { price: true }, _avg: { price: true } }) as unknown as Promise<Row[]>,
+    cached("price-guide", CATALOG_TTL, () => db.part.groupBy({ by: ["make", "partType"], where: { status: "available", price: { gt: 0 } }, _count: true, _min: { price: true }, _max: { price: true }, _avg: { price: true } }) as unknown as Promise<Row[]>),
     codesFor("used-engines"),
     codesFor("used-transmissions"),
   ]);

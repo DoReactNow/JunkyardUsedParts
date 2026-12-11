@@ -3,6 +3,7 @@
 import { db } from "./db";
 import { slugify } from "./inventory";
 import { modelSlug, normalizeModel } from "./models";
+import { CATALOG_TTL, cached } from "./memo";
 
 export const KINDS = {
   "used-engines": { partType: "Engine", plural: "Engines", singular: "engine" },
@@ -59,13 +60,19 @@ function mergeBySlug(
   return [...bySlug.values()].map(({ name, slug, count, from, names, aliases }) => ({ name, slug, count, from, names, aliases }));
 }
 
-export async function makesFor(kind: Kind): Promise<Facet[]> {
+export function makesFor(kind: Kind): Promise<Facet[]> {
+  return cached(`makes:${kind}`, CATALOG_TTL, () => computeMakes(kind));
+}
+async function computeMakes(kind: Kind): Promise<Facet[]> {
   const rows = await db.part.groupBy({ by: ["make"], where: avail(kind), _count: true, _min: { price: true } });
   return mergeBySlug(rows.map((r) => ({ name: r.make, count: r._count, from: r._min.price ?? 0 })))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-export async function modelsFor(kind: Kind, make: string): Promise<Facet[]> {
+export function modelsFor(kind: Kind, make: string): Promise<Facet[]> {
+  return cached(`models:${kind}:${make.toLowerCase()}`, CATALOG_TTL, () => computeModels(kind, make));
+}
+async function computeModels(kind: Kind, make: string): Promise<Facet[]> {
   const rows = await db.part.groupBy({ by: ["model"], where: { ...avail(kind), make: ci(make) }, _count: true, _min: { price: true } });
   return mergeBySlug(
     rows.map((r) => ({ name: r.model, count: r._count, from: r._min.price ?? 0 })),
@@ -113,7 +120,10 @@ export function isIndexable(level: "hub" | "make" | "model" | "year", count: num
 }
 
 /** Every indexable catalog URL, for the sitemap, with the newest listing change on that page. */
-export async function allCatalogPaths() {
+export function allCatalogPaths() {
+  return cached("catalog-paths", CATALOG_TTL, computeCatalogPaths);
+}
+async function computeCatalogPaths() {
   const out: { path: string; lastModified?: Date }[] = [];
   for (const kind of Object.keys(KINDS) as Kind[]) {
     const rows = await db.part.groupBy({ by: ["make", "model", "year"], where: avail(kind), _count: true, _max: { updatedAt: true } });

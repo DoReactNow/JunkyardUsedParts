@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
 import { BUSINESS, TEL_HREF, smsWithBody } from "@/lib/business";
 import { money, partUrl } from "@/lib/inventory";
 import { codeName, codePath, codesFor } from "@/lib/codes";
-import { groupStats } from "@/lib/collections";
+import { groupStats, homeSummary } from "@/lib/collections";
 import { partImages } from "@/components/part-card";
 import { PageShell } from "@/components/site-chrome";
 import { FitFinder } from "@/components/fit-finder";
@@ -32,19 +31,13 @@ const FAQ = [
 ];
 
 export default async function Home() {
-  const [counts, groups, engineCodes, transCodes, latest] = await Promise.all([
-    db.part.groupBy({ by: ["partType"], where: { status: "available" }, _count: true, _min: { price: true } }),
+  const [{ counts, latest }, groups, engineCodes, transCodes] = await Promise.all([
+    homeSummary(),
     groupStats(),
     codesFor("used-engines"),
     codesFor("used-transmissions"),
-    db.part.findMany({
-      where: { status: "available", year: { gte: 2010 }, price: { gte: 900, lte: 4500 } },
-      orderBy: { updatedAt: "desc" },
-      distinct: ["make"],
-      take: 12,
-    }),
   ]);
-  const total = counts.reduce((n, c) => n + c._count, 0);
+  const total = counts.reduce((n, c) => n + c.count, 0);
   const engines = counts.find((c) => c.partType === "Engine");
   const trans = counts.find((c) => c.partType === "Transmission");
   const engineGroups = groups.filter((g) => g.partType === "Engine" && g.count > 0);
@@ -126,7 +119,7 @@ export default async function Home() {
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="eyebrow">In stock now · {engines ? fmt(engines._count) : 0} engines</div>
+              <div className="eyebrow">In stock now · {engines ? fmt(engines.count) : 0} engines</div>
               <h2 className="headline mt-2 text-[2.4rem] leading-[1] sm:text-[3rem]">Shop Used Engines by Make</h2>
             </div>
             <Link href="/used-engines" className="btn-ghost">All used engines →</Link>
@@ -215,7 +208,7 @@ export default async function Home() {
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="eyebrow">In stock now · {trans ? fmt(trans._count) : 0} transmissions</div>
+              <div className="eyebrow">In stock now · {trans ? fmt(trans.count) : 0} transmissions</div>
               <h2 className="headline mt-2 text-[2.4rem] leading-[1] sm:text-[3rem]">Shop Used Transmissions</h2>
             </div>
             <Link href="/used-transmissions" className="btn-ghost">All used transmissions →</Link>

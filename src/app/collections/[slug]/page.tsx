@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { money } from "@/lib/inventory";
 import { BUSINESS, smsWithBody } from "@/lib/business";
-import { getCollection } from "@/lib/collections";
+import { collectionFacets, getCollection } from "@/lib/collections";
 import { PageShell } from "@/components/site-chrome";
 import { PartCard } from "@/components/part-card";
 import { FitFinder } from "@/components/fit-finder";
@@ -20,7 +20,8 @@ const PER_PAGE = 24;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const c = await getCollection((await params).slug);
   if (!c) return {};
-  const agg = await db.part.aggregate({ where: { ...c.where, price: { gt: 0 } }, _count: true, _min: { price: true } });
+  const f = await collectionFacets(c);
+  const agg = { _count: f.count, _min: { price: f.minPrice } };
   return {
     title: `${c.title} for Sale`,
     description: `${agg._count.toLocaleString("en-US")} ${c.title.toLowerCase()} in stock${agg._min.price ? ` from ${money(agg._min.price)}` : ""}. VIN-matched, ${BUSINESS.warrantyAdj} warranty, free shipping to your repair shop.`,
@@ -46,14 +47,15 @@ export default async function CollectionPage({ params, searchParams }: { params:
   const year = parseInt(sp.year || "", 10) || undefined;
   const where: Prisma.PartWhereInput = { ...c.where, ...(year ? { year } : {}), ...(sp.make ? { make: sp.make } : {}) };
 
-  const [total, parts, years, makes, agg] = await Promise.all([
-    db.part.count({ where }),
+  const filtered = Boolean(year || sp.make);
+  const [facets, parts, filteredTotal] = await Promise.all([
+    collectionFacets(c),
     db.part.findMany({ where, orderBy: SORTS[sort].orderBy, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
-    db.part.groupBy({ by: ["year"], where: c.where, _count: true, orderBy: { year: "desc" } }),
-    db.part.groupBy({ by: ["make"], where: c.where, _count: true, orderBy: { make: "asc" } }),
-    db.part.aggregate({ where: c.where, _count: true }),
+    filtered ? db.part.count({ where }) : Promise.resolve(null),
   ]);
-  const minPrice = (await db.part.aggregate({ where: { ...c.where, price: { gt: 0 } }, _min: { price: true } }))._min.price;
+  const { years, makes, minPrice } = facets;
+  const agg = { _count: facets.count };
+  const total = filteredTotal ?? facets.count;
   if (!agg._count) notFound();
   const pages = Math.ceil(total / PER_PAGE);
   const link = (patch: Record<string, string | undefined>) => {

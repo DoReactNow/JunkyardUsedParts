@@ -13,6 +13,28 @@ export async function register() {
   const { noteInbound, pollInbound, removeDirectTextLeads, sweepTextsWithoutLead } = await import("./lib/inbound");
   const { processConnectOutbox } = await import("./lib/connect");
 
+  // Warm the catalog summaries (engine codes, stock counts, facets) so the first visitors after a deploy
+  // don't wait for them. Runs once, a few seconds after start, at the same pace as a normal page view.
+  setTimeout(async () => {
+    try {
+      const { codesFor } = await import("./lib/codes");
+      const { makesFor } = await import("./lib/catalog");
+      const { groupStats, homeSummary, topCollections } = await import("./lib/collections");
+      const t = Date.now();
+      await homeSummary();
+      await groupStats();
+      await codesFor("used-engines");
+      await codesFor("used-transmissions");
+      await makesFor("used-engines");
+      await makesFor("used-transmissions");
+      await topCollections("engine", 60);
+      await topCollections("transmission", 60);
+      console.log(`[cache] catalog summaries warmed in ${Date.now() - t} ms`);
+    } catch (e) {
+      console.error("[cache] warm-up failed", e);
+    }
+  }, 5_000);
+
   const tick = () => processDueTexts().catch((e) => console.error("text queue failed", e));
   setInterval(tick, 60_000);
   setTimeout(tick, 10_000);
