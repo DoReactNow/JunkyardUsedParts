@@ -233,6 +233,12 @@ jobs:
               echo "::error::App did not become healthy. Last logs:"; docker logs --tail 80 jup_app; exit 1
             fi
 
+            # 5b. Show whether texting connected: the app's RingCentral sign-in and webhook check at startup
+            # (subscription id or the error; never a credential). Informational, never fails the deploy.
+            sleep 25
+            echo "== texting status"
+            docker logs --since 5m jup_app 2>&1 | grep -i "\[ringcentral\]" | tail -5 || true
+
             # 6. Load the catalog when it changed or when asked. Runs inside the memory-capped app container.
             if [ "$FORCE_IMPORT" = yes ] || [ "$(cat .catalog-hash 2>/dev/null)" != "$CATALOG_HASH" ]; then
               echo "== importing catalog ($CATALOG_HASH)"
