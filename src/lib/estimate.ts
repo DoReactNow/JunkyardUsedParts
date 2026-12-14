@@ -20,7 +20,7 @@ export async function estimatePrice(q: { partType: string; year?: number | null;
   const wantType = q.partType.trim();
   if (!wantType || wantType === "Other") return null;
   const rows = await db.part.findMany({
-    where: { partType: { contains: wantType, mode: "insensitive" } },
+    where: { partType: { contains: wantType, mode: "insensitive" }, price: { gt: 0 } }, // 0 = no price yet
     select: { price: true, year: true, make: true, model: true, partType: true },
   });
   const sameType = rows.filter((r) => r.partType.toLowerCase() === wantType.toLowerCase());

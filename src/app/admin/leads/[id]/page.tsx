@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { formatPhone } from "@/lib/phone";
-import { money } from "@/lib/inventory";
+import { money, priceOr } from "@/lib/inventory";
 import { payLink } from "@/lib/payments";
 import { STATUS_STYLE } from "@/lib/admin-ui";
 import { LEAD_STATUSES, sourceOf, staffNames } from "@/lib/leads";
@@ -150,7 +150,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 draft={convo.aiDraft || ""}
                 draftNote={convo.aiDraftNote || ""}
                 disabled={convo.optedOut}
-                quickParts={suggested.map((p) => ({
+                quickParts={suggested.filter((p) => p.price > 0).map((p) => ({
                   label: `${p.year} ${p.make} ${p.model} ${p.partType} – ${money(p.price)}`,
                   payText: `Here's a secure link to buy the ${p.year} ${p.make} ${p.model} ${p.partType} (${money(p.price)}): ${payLink(p)}`,
                 }))}
@@ -171,7 +171,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                   <li key={p.id} className="rounded-md border border-line p-2.5 text-sm">
                     <a href={`/parts/${p.slug}`} target="_blank" className="font-semibold hover:text-gold-dark">{p.year} {p.make} {p.model} {p.partType}</a>
                     <div className="text-xs text-steel">{p.spec} · {p.mileage?.toLocaleString() ?? "?"} mi · Stock No. {p.stockNo}</div>
-                    <div className="font-display text-lg">{money(p.price)}</div>
+                    <div className="font-display text-lg">{priceOr(p.price, "No price set")}</div>
                   </li>
                 ))}
               </ul>

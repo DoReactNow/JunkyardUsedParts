@@ -138,11 +138,14 @@ export function money(n: number) {
   return `$${n.toLocaleString("en-US")}`;
 }
 
+/** A listing's price for people to read. Units without a price are stored as 0; they must never show as "$0". */
+export const priceOr = (n: number, none = "Call for price") => (n > 0 ? money(n) : none);
+
 export function partLine(p: Part) {
   const bits = [`${p.year} ${p.make} ${p.model} ${p.partType}`, p.spec, p.mileage ? `${p.mileage.toLocaleString()} mi` : ""]
     .filter(Boolean)
     .join(" · ");
-  return `${bits} — ${money(p.price)}`;
+  return `${bits} — ${priceOr(p.price)}`;
 }
 
 /** "3 months" → "3-month" (for "a 3-month warranty") */

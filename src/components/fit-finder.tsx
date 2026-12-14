@@ -91,7 +91,7 @@ export function FitFinder({ defaultType = "Engine", dark = false }: { defaultTyp
           value={slug}
           disabled={!model || !specs.length}
           autoOpen={!!model && specs.length > 1 && !slug}
-          options={specs.map((s) => ({ value: s.slug, label: `${s.spec} · from ${money(s.price)}` }))}
+          options={specs.map((s) => ({ value: s.slug, label: `${s.spec} · ${s.price > 0 ? `from ${money(s.price)}` : "call for price"}` }))}
           onChange={setSlug}
         />
       </div>

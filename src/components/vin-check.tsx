@@ -84,7 +84,7 @@ export function VinCheck({ partType, productSlug, stockNo }: { partType?: string
                             {m.mileage ? ` · ${m.mileage.toLocaleString()} mi` : ""}
                             {m.stockNo && <span className="block text-xs text-steel">Stock No. {m.stockNo}</span>}
                           </span>
-                          <span className="font-display text-lg font-semibold">${m.price.toLocaleString()}</span>
+                          <span className="font-display text-lg font-semibold">{m.price > 0 ? `$${m.price.toLocaleString()}` : "Call for price"}</span>
                         </Link>
                       </li>
                     ))}

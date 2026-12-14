@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { money, partUrl } from "@/lib/inventory";
+import { partUrl, priceOr } from "@/lib/inventory";
 import { MAX_PHOTOS } from "@/lib/uploads";
 import { AdminNav } from "../../../admin-nav";
 import { PhotoManager } from "./photo-manager";
@@ -24,7 +24,7 @@ export default async function PartPhotos({ params }: { params: Promise<{ id: str
           {part.year} {part.make} {part.model} {part.partType}
         </h1>
         <p className="text-sm text-steel">
-          {part.spec} · {part.mileage?.toLocaleString() ?? "?"} mi · {money(part.price)} · <span className="font-mono">{part.stockNo || part.slug}</span> ·{" "}
+          {part.spec} · {part.mileage?.toLocaleString() ?? "?"} mi · {priceOr(part.price, "No price set")} · <span className="font-mono">{part.stockNo || part.slug}</span> ·{" "}
           <Link href={partUrl(part)} target="_blank" className="underline">View listing</Link>
         </p>
         <p className="mt-4 rounded-lg border border-line bg-white p-3 text-sm">

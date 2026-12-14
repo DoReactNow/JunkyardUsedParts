@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { inboundHealth } from "@/lib/inbound";
 import { formatPhone } from "@/lib/phone";
-import { money } from "@/lib/inventory";
+import { money, priceOr } from "@/lib/inventory";
 import { payLink } from "@/lib/payments";
 import { smsLive } from "@/lib/sms";
 import { AdminNav } from "../admin-nav";
@@ -142,7 +142,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
                 draft={active.aiDraft || ""}
                 draftNote={active.aiDraftNote || ""}
                 disabled={active.optedOut}
-                quickParts={suggested.map((p) => ({
+                quickParts={suggested.filter((p) => p.price > 0).map((p) => ({
                   label: `${p.year} ${p.make} ${p.model} ${p.partType} – ${money(p.price)}`,
                   payText: `Here's a secure link to buy the ${p.year} ${p.make} ${p.model} ${p.partType} (${money(p.price)}): ${payLink(p)}`,
                 }))}
@@ -180,7 +180,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
                       {p.year} {p.make} {p.model} {p.partType}
                     </a>
                     <div className="text-xs text-steel">{p.spec} · {p.mileage?.toLocaleString() ?? "?"} mi · Stock No. {p.stockNo}</div>
-                    <div className="font-display text-lg">{money(p.price)}</div>
+                    <div className="font-display text-lg">{priceOr(p.price, "No price set")}</div>
                   </li>
                 ))}
               </ul>

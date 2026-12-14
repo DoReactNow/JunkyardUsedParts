@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { db } from "./db";
 import { BUSINESS, siteUrl } from "./business";
-import { findMatches, money, partUrl, type Match } from "./inventory";
+import { findMatches, money, partUrl, priceOr, type Match } from "./inventory";
 import { decodeVin, type DecodedVehicle } from "./vin";
 import { estimatePrice, estimateText } from "./estimate";
 import { currentPrices, findRef, refsIn, resolveOptionsRef } from "./refs";
@@ -21,6 +21,7 @@ const SYSTEM = `You write text-message replies for ${BUSINESS.name}, a used auto
 
 Rules:
 - Offer only units from the INVENTORY list you are given, with their exact price, mileage and link. Never invent stock, prices, mileage or discounts.
+- If a unit's price is "not set" or "confirm with staff", still offer the unit, but state no price for it (never $0 or "free"): say a specialist will text the price shortly.
 - Every used part carries a ${BUSINESS.warrantyAdj} warranty. Delivery to a repair shop address in the lower 48 states is free. Home delivery and delivery to Alaska or Hawaii are quoted by staff; never state a shipping price yourself. Delivery takes ${BUSINESS.deliveryDays}. If a customer has a problem with the part within ${BUSINESS.replacementDays} days, we pick it up and send a replacement at our cost, or refund the customer if we don't have a replacement. All sales are otherwise final, with no change-of-mind returns. If asked about extra warranty, say a specialist can discuss it by call or text.
 - REFERENCED UNITS are the exact units the customer looked at on our website (by the Stock No. they sent, "Stock No. JU-…"). Treat them as available to offer: name the unit, its Stock No., its current price and its link, and confirm we have it. They come before anything else in the reply.
 - Never tell the customer that a unit is missing, not listed, not in stock, unavailable, sold, gone, or that you can't find, don't see or aren't showing it. That reads badly. If REFERENCED UNITS and INVENTORY are both empty, or nothing clearly fits, say a specialist is pulling up their options (or confirming the unit) and will text back shortly, and ask for whatever is missing (VIN, engine size, 2WD/4WD, automatic or manual).
@@ -46,7 +47,7 @@ function inventoryBlock(matches: Match[]) {
         id: p.id,
         stock_no: p.stockNo,
         part: `${p.year} ${p.make} ${p.model} ${p.partType}${p.spec ? `, ${p.spec}` : ""}`,
-        price: money(p.price),
+        price: priceOr(p.price, "not set: a specialist will text it"),
         mileage: p.mileage ? `${p.mileage.toLocaleString()} miles` : "unknown",
         warranty: p.warranty,
         link: `${siteUrl()}${partUrl(p)}`,
@@ -153,11 +154,11 @@ function templateDraft(
     };
   }
   const top = matches.slice(0, 3);
-  const lines = top.map(({ part: p }) => `• ${p.year} ${p.make} ${p.model} ${p.partType}${p.stockNo ? ` (Stock No. ${p.stockNo})` : ""}${p.mileage ? `, ${p.mileage.toLocaleString()} mi` : ""} – ${money(p.price)} – ${siteUrl()}${partUrl(p)}`);
+  const lines = top.map(({ part: p }) => `• ${p.year} ${p.make} ${p.model} ${p.partType}${p.stockNo ? ` (Stock No. ${p.stockNo})` : ""}${p.mileage ? `, ${p.mileage.toLocaleString()} mi` : ""} – ${priceOr(p.price, "we'll text you the price")} – ${siteUrl()}${partUrl(p)}`);
   return {
     reply: `${hi} Here's what we have for ${vehicle || "your vehicle"} (${BUSINESS.warrantyAdj} warranty):\n${lines.join("\n")}\nWant real photos of any of these? – ${BUSINESS.name}`,
     suggestedPartIds: top.map((m) => m.part.id),
-    internalNote: "Template draft (no ANTHROPIC_API_KEY). Confirm fit by VIN before sending.",
+    internalNote: "Template draft. Confirm fit by VIN before sending.",
   };
 }
 
@@ -262,7 +263,10 @@ Write the next reply from us.`;
       draft.internalNote = "AI unavailable; template used.";
     }
   }
-  const staffNotes = refs.map((r) => r.staffNote).filter(Boolean);
+  // Units offered without a price on file: staff can fill it in before sending.
+  const offered = new Set(draft.suggestedPartIds);
+  const unpriced = matches.filter((m) => offered.has(m.part.id) && m.part.price <= 0).map((m) => m.part.stockNo || m.part.title);
+  const staffNotes = [...refs.map((r) => r.staffNote), unpriced.length ? `No price on file for Stock No. ${unpriced.join(", ")}: add the price before sending.` : ""].filter(Boolean);
   if (staffNotes.length) draft.internalNote = [...staffNotes, draft.internalNote].filter(Boolean).join(" ");
 
   await db.conversation.update({
