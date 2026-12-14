@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BUSINESS } from "./business";
 
-export type Guide = { slug: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode; published?: string; updated?: string };
+/** `seoTitle` is the short title for search results (the layout adds the business name); `title` is the heading. */
+export type Guide = { slug: string; seoTitle: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode; published?: string; updated?: string };
 
 /** When the guides went up (ISO date). Give a guide its own `updated` when its text changes. */
 export const GUIDES_PUBLISHED = "2026-12-11";
@@ -12,12 +13,23 @@ const Note = ({ children }: { children: ReactNode }) => (
   <div className="my-6 rounded-2xl border border-gold/40 bg-gold-light/15 px-5 py-4 text-[15px] text-ink/80">{children}</div>
 );
 
+// From our priced listings on 2026-12-14: the 25th–75th percentile and the median. Update the date in the text too.
+const MILES_BY_YEAR = [
+  ["2020 and newer", "55,000–100,000", "77,000", "54,000–99,000", "75,000"],
+  ["2015–2019", "68,000–107,000", "87,000", "61,000–102,000", "82,000"],
+  ["2010–2014", "87,000–120,000", "102,000", "78,000–122,000", "98,000"],
+  ["2005–2009", "96,000–127,000", "114,000", "96,000–151,000", "118,000"],
+  ["2004 and older", "114,000–198,000", "146,000", "98,000–191,000", "136,000"],
+];
+
 export const GUIDES: Guide[] = [
   {
     slug: "replacement-engine-install-steps",
+    updated: "2026-12-14",
+    seoTitle: "How to Install a Replacement Engine",
     eyebrow: "Engine install",
     title: "Installing a replacement engine: the steps that protect the part and the warranty",
-    description: "A step-by-step list for DIY installers and shops: checks on arrival, parts to swap, cooling and oil prep, first start and the paperwork to keep.",
+    description: "A step-by-step list for the shop doing the swap, and for owners who want to know what to ask: checks on arrival, parts to swap, cooling and oil prep, first start and the paperwork to keep.",
     minutes: 6,
     body: (
       <>
@@ -26,6 +38,11 @@ export const GUIDES: Guide[] = [
           over from the old vehicle: a clogged radiator, a tired water pump, a dirty oil cooler or a sensor that was never right.
           Work through these steps in order and you remove most of that risk.
         </p>
+        <Note>
+          <b>Before you start: who installs it matters.</b> Our {BUSINESS.warrantyAdj} warranty only applies when a licensed repair shop
+          or an ASE-certified technician does the install. If you do it yourself, the steps below still help, but the part won&apos;t be
+          covered. Ask us in writing before anyone opens the engine, including the timing cover, valve covers or oil pan.
+        </Note>
 
         <h2>1. Check the engine the day it arrives</h2>
         <ol>
@@ -39,7 +56,7 @@ export const GUIDES: Guide[] = [
         <ul>
           <li>Move over brackets, sensors and accessories that differ from the old engine.</li>
           <li>Use new gaskets and seals anywhere you separate a joint: intake, exhaust manifold, valve covers if disturbed, oil pan if removed.</li>
-          <li>On a timing-belt engine, put in a new belt, tensioner and idler pulleys now. The labor is already half done.</li>
+          <li>On a timing-belt engine, a new belt, tensioner and idler pulleys are worth doing now, because the labor is already half done. Text us first: we&apos;ll confirm in writing that the work won&apos;t affect your warranty.</li>
           <li>Look at the motor mounts. A collapsed mount stresses everything around it.</li>
         </ul>
 
@@ -82,6 +99,8 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "replacement-transmission-install-steps",
+    updated: "2026-12-14",
+    seoTitle: "Transmission Install Checklist",
     eyebrow: "Transmission install",
     title: "Installing a replacement transmission: a shop-floor checklist",
     description: "Fitment, cooler-line flushing, torque converter seating, the right fluid and programming: what to do so a used transmission keeps shifting.",
@@ -95,6 +114,7 @@ export const GUIDES: Guide[] = [
         </p>
 
         <h2>Fitment checks</h2>
+        <div className="overflow-x-auto">
         <table>
           <thead>
             <tr>
@@ -121,6 +141,7 @@ export const GUIDES: Guide[] = [
             </tr>
           </tbody>
         </table>
+        </div>
         <p>We match each unit to your VIN before it ships. Compare it with the old transmission anyway before it goes under the vehicle.</p>
 
         <h2>Clean the cooling circuit</h2>
@@ -140,7 +161,7 @@ export const GUIDES: Guide[] = [
 
         <h2>Fluid and filter</h2>
         <ul>
-          <li>Install a new filter and use exactly the fluid the manufacturer specifies. A near match can cause slipping and harsh shifts.</li>
+          <li>Install a new filter and use exactly the fluid the manufacturer specifies. Dropping the pan to change the filter is required and doesn&apos;t affect the warranty. A near match can cause slipping and harsh shifts.</li>
           <li>Follow the factory fill procedure. Many newer units have no dipstick and are checked at a fill plug at a set temperature.</li>
         </ul>
 
@@ -162,6 +183,8 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "vin-decoder-engine-code-lookup",
+    updated: "2026-12-14",
+    seoTitle: "Find Your Engine Code From the VIN",
     eyebrow: "Fitment",
     title: "Reading your VIN: how to look up the engine code before you order",
     description: "Where the 17-character VIN is printed, which positions give the year and engine, and how to double-check the engine before you buy a part.",
@@ -184,6 +207,7 @@ export const GUIDES: Guide[] = [
         <p>The letters I, O and Q never appear in a VIN, so if you think you see one, it&apos;s a 1 or a 0.</p>
 
         <h2>Step 2: Read the positions that matter</h2>
+        <div className="overflow-x-auto">
         <table>
           <thead>
             <tr>
@@ -218,13 +242,16 @@ export const GUIDES: Guide[] = [
             </tr>
           </tbody>
         </table>
+        </div>
 
         <h3>The engine code</h3>
         <p>
           Ford, GM and Chrysler-family vehicles generally put the engine code in position 8. When a listing says &quot;8th digit
           L&quot;, for example, that&apos;s the character it&apos;s matching. Many other makes spread engine information across
           positions 4–8, so the character alone doesn&apos;t always tell you the engine. A decoder or a parts specialist fills in
-          the gap.
+          the gap. You can check yours in{" "}
+          <a href="https://vpic.nhtsa.dot.gov/decoder/" rel="noopener" target="_blank">NHTSA&apos;s free VIN decoder</a>, which shows the
+          engine size and cylinder count the manufacturer reported. It often doesn&apos;t name the transmission.
         </p>
 
         <h3>The model year</h3>
@@ -251,6 +278,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "used-rebuilt-remanufactured-engine-differences",
+    seoTitle: "Used vs Rebuilt vs Remanufactured",
     eyebrow: "Buying advice",
     title: "Used, rebuilt or remanufactured: comparing your engine replacement options",
     description: "How the three kinds of replacement engine differ in what's done to them, cost and warranty, and how to choose for your vehicle and budget.",
@@ -263,6 +291,7 @@ export const GUIDES: Guide[] = [
         </p>
 
         <h2>Side by side</h2>
+        <div className="overflow-x-auto">
         <table>
           <thead>
             <tr>
@@ -299,6 +328,7 @@ export const GUIDES: Guide[] = [
             </tr>
           </tbody>
         </table>
+        </div>
 
         <h2>Used engines in more detail</h2>
         <p>
@@ -337,6 +367,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "used-engine-transmission-warranty-guide",
+    seoTitle: "Used Engine Warranty Explained",
     eyebrow: "Warranty",
     title: "Used engine warranty: what it covers, what it doesn't, and how to make a claim",
     description: "A plain explanation of a used engine or transmission warranty: what's covered, the usual exclusions, the install rules and what happens when you report a problem.",
@@ -407,6 +438,8 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "used-engine-mileage-buying-guide",
+    updated: "2026-12-14",
+    seoTitle: "How Many Miles Is Too Many?",
     eyebrow: "Buying advice",
     title: "How many miles is too many? Judging mileage on a used engine or transmission",
     description: "How to weigh a used unit's mileage against your vehicle's age, condition and budget, and what to ask before you choose one.",
@@ -414,9 +447,34 @@ export const GUIDES: Guide[] = [
     body: (
       <>
         <p>
-          There&apos;s no single &quot;good&quot; mileage for a used engine or transmission. The right number depends on the vehicle
-          it&apos;s going into, how long you plan to keep it and what you want to spend. Here&apos;s how to think it through.
+          <b>Short answer:</b> there&apos;s no fixed cutoff. Choose a unit with about the same miles as your vehicle, or fewer. As a
+          guide, the typical used engine we list has about 100,000 miles if it&apos;s from a 2010–2014 vehicle and about 87,000 if
+          it&apos;s from 2015–2019. Well above the normal range for its age, the price should be clearly lower to make up for it.
         </p>
+
+        <h2>Normal mileage by model year</h2>
+        <p>
+          These are the units on our site that have both a price and a mileage: about 30,500 engines and 34,000 transmissions, counted in
+          December 2026. The middle half of units falls inside each range.
+        </p>
+        <div className="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Model year</th>
+              <th>Engines: usual range</th>
+              <th>Engines: midpoint</th>
+              <th>Transmissions: usual range</th>
+              <th>Transmissions: midpoint</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MILES_BY_YEAR.map((r) => (
+              <tr key={r[0]}>{r.map((c) => <td key={c}>{c}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
 
         <h2>Start with your vehicle, not the engine</h2>
         <p>Compare the unit&apos;s miles with the rest of the vehicle:</p>
@@ -449,7 +507,9 @@ export const GUIDES: Guide[] = [
 
         <h2>Price and mileage go together</h2>
         <p>
-          Lower-mileage units are scarcer and in more demand, so they cost more. When we have more than one unit for your vehicle, we
+          Lower-mileage units are scarcer and in more demand, so they cost more. In the same December 2026 count, the midpoint asking price
+          for an engine was $3,840 under 50,000 miles, $2,699 from 50,000 to 99,999, $1,920 from 100,000 to 149,999 and $925 at 150,000 or
+          more. Part of that gap is vehicle age: high-mileage units mostly come from older vehicles. When we have more than one unit for your vehicle, we
           quote the options so you can choose between miles and price. Delivery is free to repair shops in the{" "}
           {BUSINESS.freeDeliveryArea}, and home delivery is quoted by text.
         </p>

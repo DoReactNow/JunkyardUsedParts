@@ -68,7 +68,7 @@ export const collectionNoun = (title: string) =>
 
 function introFor(title: string, partType: string | null) {
   const what = partType ? partType.toLowerCase() : "part";
-  return `Each of the ${collectionNoun(title)} below is listed with its real donor mileage and price. Units are inspected, matched to your VIN before they ship, covered by a 3-month warranty and shipped free to your repair shop. Not sure which one fits? Text us your VIN and we'll confirm the exact ${what} for you.`;
+  return `Each of the ${collectionNoun(title)} below is listed with its donor mileage and price, or marked “Call for price”. Units are tested and inspected, matched to your VIN before they ship, covered by a 3-month warranty and shipped free to your repair shop. Not sure which one fits? Text us your VIN and we'll confirm the exact ${what} for you.`;
 }
 
 export async function getCollection(slug: string): Promise<CollectionView | null> {

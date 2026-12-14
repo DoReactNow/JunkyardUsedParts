@@ -22,7 +22,7 @@ const litres = (s: string) => s.match(/\d+\.\d(?=\s*L)/i)?.[0];
  */
 async function basePrice(v: Vehicle) {
   const rows = await db.part.findMany({
-    where: { partType: v.partType, year: { gte: v.year - 5, lte: v.year + 5 }, ...makeWhere(v.make) },
+    where: { partType: v.partType, price: { gt: 0 }, year: { gte: v.year - 5, lte: v.year + 5 }, ...makeWhere(v.make) },
     select: { price: true, year: true, model: true, spec: true },
   });
   const model = rows.filter((r) => Math.abs(r.year - v.year) <= 3 && modelMatches(r.model, v.model));
@@ -80,8 +80,8 @@ export function parseUnits(units: unknown): CatalogUnit[] {
 }
 
 /**
- * The mileage and price options of a catalog listing, cheapest first, as checkout options. They come from the
- * supplier network's catalog, so the page calls them options (not units on our shelf) and only two get a badge
+ * The mileage and price options of a catalog listing, cheapest first, as checkout options. They come from
+ * our own yard and the supplier network, so the page calls them options (not units on our shelf) and only two get a badge
  * that means something: the cheapest ("Best value") and the lowest mileage ("Lowest miles"). The tier is the
  * option's position in Part.units, so it stays stable when prices change. Quote-only ones (no price) are left out.
  */

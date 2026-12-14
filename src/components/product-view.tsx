@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BUSINESS, TEL_HREF, smsWithBody } from "@/lib/business";
 import { catalogPath } from "@/lib/catalog";
 import { normalizeModel } from "@/lib/models";
-import { deliveryWindow, specFacts, vinMark } from "@/lib/spec-sheet";
+import { checkedSpecs, deliveryWindow, specFacts, vinMark } from "@/lib/spec-sheet";
 import type { UnitOption } from "@/lib/unit-options";
 import { ProductGallery } from "./product-gallery";
 import { QuoteForm } from "./quote-form";
@@ -34,7 +34,7 @@ export type ProductViewProps = {
 };
 
 const INCLUDED: [string, string][] = [
-  ["VIN fitment check", "We confirm your VIN against this unit before it leaves the yard"],
+  ["VIN fitment check", "We confirm your VIN against this unit before it ships"],
   ["Photos on request", "Text the Stock No. and we send pictures of this exact unit"],
   [`${BUSINESS.warrantyAdj} parts warranty`, "Covers internal mechanical failure, with written terms"],
   [`${BUSINESS.replacementDays}-day problem cover`, "Approved claims get pickup and a replacement at our cost, or a refund"],
@@ -44,7 +44,7 @@ const INCLUDED: [string, string][] = [
 
 const STEPS: [string, string][] = [
   ["VIN verification", "A specialist matches your VIN to the unit's engine code, drivetrain and options before anything else happens."],
-  ["Final inspection", "The unit is checked over: compression or shift quality, leaks, cracks and missing parts."],
+  ["Final inspection", "Engines are tested for compression and transmissions for shift quality. Both are checked for leaks, cracks and missing parts."],
   ["Clean & photograph", "It's washed down and photographed. Ask and we text you the photos before it ships."],
   ["Palletize", "Strapped and wrapped on a pallet so it arrives the way it left."],
   ["Shipping & tracking", "A freight carrier takes it to your shop (free) or home (quoted). Tracking comes by text."],
@@ -99,8 +99,8 @@ function Rows({ title, rows }: { title: string; rows: [string, React.ReactNode][
 /** The product page: one layout for listed parts and for units we source to order. */
 export function ProductView(p: ProductViewProps) {
   const word = p.partType.toLowerCase();
-  const name = `${p.year} ${p.make} ${p.model} used ${word}`;
-  const vehicle = `${p.year} ${p.make} ${p.model}`;
+  const vehicle = `${p.year} ${p.make} ${normalizeModel(p.make, p.model)}`;
+  const name = `${vehicle} used ${word}`;
   const kind = p.partType === "Engine" ? "used-engines" : p.partType === "Transmission" ? "used-transmissions" : null;
   const delivery = deliveryWindow();
   const facts = specFacts(p.spec, p.partType);
@@ -243,7 +243,7 @@ export function ProductView(p: ProductViewProps) {
             <Rows
               title={`The ${word}`}
               rows={[
-                ...Object.entries(p.specs ?? {}).filter(([k]) => !facts.some(([f]) => f === k)).slice(0, 6) as [string, string][],
+                ...Object.entries(checkedSpecs(p.specs ?? {}, p.spec)).filter(([k]) => !facts.some(([f]) => f === k)).slice(0, 6) as [string, string][],
                 ...facts,
                 ...(mark ? ([["VIN code", `${mark.code} · digit ${mark.positions.join(" & ")}`]] as [string, string][]) : []),
                 ...(p.spec ? ([["Factory spec", p.spec]] as [string, string][]) : []),

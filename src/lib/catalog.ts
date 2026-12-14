@@ -2,7 +2,7 @@
 // Every page is built from the live listings, so new uploads (sales sheet or vendor lists) add pages automatically.
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { slugify } from "./inventory";
+import { listPricedFirst, slugify } from "./inventory";
 import { modelSlug, normalizeModel } from "./models";
 import { CATALOG_TTL, cached } from "./memo";
 
@@ -179,7 +179,7 @@ export async function resolveModel(kind: Kind, make: string, slug: string) {
 }
 
 export function listingsFor(kind: Kind, f: { make?: string; models?: string[]; year?: number }, take = 24) {
-  return db.part.findMany({
+  return listPricedFirst({
     where: { ...avail(kind), ...(f.make ? { make: ci(f.make) } : {}), ...(f.models ? modelWhere(f.models) : {}), ...(f.year ? { year: f.year } : {}) },
     orderBy: [{ year: "desc" }, { price: "asc" }],
     take,

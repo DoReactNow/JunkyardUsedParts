@@ -15,11 +15,11 @@ const GROUPS: { id: string; title: string; items: QA[] }[] = [
     id: "fitment",
     title: "Getting the right part",
     items: [
-      ["How do you make sure the engine or transmission fits?", "We go by your VIN, not just the year and model. Your VIN tells us the factory engine code, transmission type and drivetrain, which can change partway through a model year. A specialist matches it to the unit before anything is shipped."],
+      ["How do you make sure the engine or transmission fits?", "We go by your VIN, not just the year and model. Your VIN identifies the vehicle and, on most makes, its factory engine. The transmission often isn't in the VIN itself, so a specialist uses the VIN to look up the right version and matches it to the unit before anything is shipped."],
       ["Where can I find my VIN?", "Look through the windshield at the bottom corner on the driver's side, or check the sticker on the driver's door jamb. It's also printed on your registration and insurance card. It's 17 characters long and never contains the letters I, O or Q."],
       ["Can I order without a VIN?", "You can start with the year, make, model and engine size, and we'll point you to the right listing. We still need the VIN to confirm the match before your order ships."],
       ["What do the different specs on a listing mean?", "They are the details the factory used to tell versions apart, such as engine size, the VIN code letter, drivetrain (2WD, 4WD, AWD) or a transmission gear ratio. If you're unsure which one is yours, text us the VIN and we'll tell you."],
-      ["Are these new, used or rebuilt parts?", "Listings marked used are original factory (OEM) units taken from donor vehicles, checked over and sold with their real mileage. A few listings are remanufactured units, and those say so in the title."],
+      ["Are these new, used or rebuilt parts?", "Listings marked used are original factory (OEM) units taken from donor vehicles, tested and inspected, and sold with their real mileage. A few listings are remanufactured units, and those say so in the title."],
       ["What's attached to the engine or transmission?", "It depends on the donor vehicle, so bolt-on parts like sensors, brackets or the torque converter can vary from unit to unit. Ask us before you pay and we'll confirm exactly what's on yours."],
     ],
   },
@@ -27,7 +27,7 @@ const GROUPS: { id: string; title: string; items: QA[] }[] = [
     id: "pricing",
     title: "Prices, options & ordering",
     items: [
-      ["Why does one listing show several prices?", "Each price is a separate unit with its own donor mileage. Lower-mileage units cost a little more. Every option on a listing carries the same warranty and the same free shipping to a repair shop."],
+      ["Why does one listing show several prices?", "Each price is a separate unit with its own donor mileage, from our own yard or our supplier network. Lower-mileage units cost a little more. Every option on a listing carries the same warranty and the same free shipping to a repair shop."],
       ["Is the price I see the price I pay?", `For delivery to a repair shop in the ${BUSINESS.freeDeliveryArea}, yes. Freight is included. Home delivery and delivery to Alaska or Hawaii are priced separately, and we text you that cost before anything ships.`],
       ["Some listings say “Call for price.” Why?", "Those units are priced on request, usually because availability or the exact spec needs checking first. Text or call and we'll quote you within minutes during business hours."],
       ["How do I place an order?", `Pick your unit on the product page and check out online, or text ${BUSINESS.smsDisplay} and a specialist will set it up for you. Either way we confirm the fit against your VIN before shipping.`],

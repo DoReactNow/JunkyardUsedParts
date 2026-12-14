@@ -1,6 +1,6 @@
 # Junkyard Used Parts
 
-> Used engines and transmissions sold online from Bradenton, Florida. Each listing shows the donor vehicle's mileage and its own price. We check fitment against your VIN before shipping, every unit comes with a 3-month parts warranty, and freight to a repair shop in the lower 48 states is free.
+> Used engines and transmissions sold online from Bradenton, Florida. Units come from our own yard and our supplier network. Most listings show the donor vehicle's mileage and a price; the rest are priced on request. Engines are tested for compression and transmissions for shift quality. We check fitment against your VIN before shipping, every unit comes with a 3-month parts warranty, and freight to a repair shop in the lower 48 states is free.
 
 Business: Junkyard Used Parts, 2727 75th St W, Bradenton, FL 34209. Call (904) 481-5300 (Mon–Fri 10 AM–7 PM ET). Text (904) 902-4747 (7 days a week). Email support@JunkyardUsedParts.com.
 
@@ -8,7 +8,7 @@ Business: Junkyard Used Parts, 2727 75th St W, Bradenton, FL 34209. Call (904) 4
 - [Used engines](https://junkyardusedparts.com/used-engines): by make, model and year, with mileage and price per unit
 - [Used transmissions](https://junkyardusedparts.com/used-transmissions): by make, model and year
 - [Engines by engine code](https://junkyardusedparts.com/used-engines/code): HEMI, Triton, Pentastar, GM LS and more
-- [Price guide](https://junkyardusedparts.com/price-guide): typical price ranges by make and part type
+- [Price guide](https://junkyardusedparts.com/price-guide): lowest, typical (median) and highest asking price by make and part type, updated hourly
 - [Get a quote](https://junkyardusedparts.com/get-a-quote): a price for a part that isn't listed
 
 ## How buying works

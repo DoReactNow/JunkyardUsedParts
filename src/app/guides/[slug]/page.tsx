@@ -14,7 +14,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: P) {
   const { slug } = await params;
   const g = GUIDES.find((x) => x.slug === slug);
-  return g ? { title: g.title, description: g.description, alternates: { canonical: `/guides/${g.slug}` } } : {};
+  return g ? { title: g.seoTitle, description: g.description, alternates: { canonical: `/guides/${g.slug}` } } : {};
 }
 
 export default async function Page({ params }: P) {
@@ -36,7 +36,7 @@ export default async function Page({ params }: P) {
       datePublished: dates.published,
       dateModified: dates.updated,
       image: `${base}/brand/og.png`,
-      author: { "@type": "Organization", name: BUSINESS.name, url: base },
+      author: { "@type": "Organization", "@id": `${base}/#business`, name: BUSINESS.name, url: base },
       publisher: { "@id": `${base}/#business` },
     },
     {
@@ -60,7 +60,7 @@ export default async function Page({ params }: P) {
         {g.description}
       </PageHero>
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:px-6 lg:grid-cols-[1fr_320px]">
-        <article className="prose-jg card rounded-[28px] px-6 py-10 sm:px-12 sm:py-12">{g.body}</article>
+        <article className="prose-jg card min-w-0 rounded-[28px] px-6 py-10 sm:px-12 sm:py-12">{g.body}</article>
         <aside className="space-y-5 lg:sticky lg:top-32 lg:self-start">
           <div className="rounded-[22px] bg-ink p-6 text-white">
             <div className="font-serif text-[1.7rem] leading-none">Need the right part?</div>

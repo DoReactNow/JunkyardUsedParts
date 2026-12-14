@@ -38,7 +38,7 @@ const KEEP_VALID: [string, string][] = [
   ["Start fresh", "Engines: new oil, oil filter, coolant and thermostat at installation. Transmissions: new fluid and filter, and flush the cooler lines."],
   ["Fix the cause", "If the old unit failed from overheating or a cooling problem, the radiator, fan and water pump need to be checked and repaired first."],
   ["Keep the paperwork", "Hold on to receipts for parts, fluids and installation. We'll ask for them with any claim."],
-  ["Ask before opening it up", "Contact us before anyone disassembles the part. Opening it without our written OK ends the warranty."],
+  ["Ask before opening it up", "Contact us before anyone disassembles the part. Opening it without our written OK ends the warranty. Changing the transmission filter, as required above, doesn't count as opening it."],
 ];
 
 export default function WarrantyPage() {

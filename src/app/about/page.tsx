@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 };
 
 const VALUES = [
-  { t: "Real numbers, not “low miles”", d: "Every unit is listed with the donor vehicle's mileage and its own price. Lower mileage costs a little more; you choose." },
-  { t: "Fit is checked before it ships", d: "Engine codes and transmission versions change mid-year. We match your VIN to the unit before anything leaves the yard." },
+  { t: "Real numbers, not “low miles”", d: "Listings show the donor vehicle's mileage and a price for each unit. Where a price isn't listed yet, the page says so and we text you one." },
+  { t: "Fit is checked before it ships", d: "Engine codes and transmission versions change mid-year. We match your VIN to the unit before anything ships." },
   { t: "Built for repair shops", d: `Free freight to any repair shop in the ${BUSINESS.freeDeliveryArea}, tracking by text and one person who owns the order start to finish.` },
   { t: "Plain-English warranty", d: `A ${BUSINESS.warrantyAdj} parts warranty in writing. If a covered part fails, we pick it up and replace it at our cost.` },
 ];
@@ -22,7 +22,7 @@ const VALUES = [
 export default async function AboutPage() {
   const [total, makes] = await Promise.all([
     db.part.count({ where: { status: "available" } }),
-    db.part.findMany({ where: { status: "available" }, distinct: ["make"], select: { make: true } }),
+    db.part.groupBy({ by: ["make"], where: { status: "available" } }),
   ]);
   return (
     <PageShell>
@@ -37,13 +37,15 @@ export default async function AboutPage() {
             fitment that&apos;s “probably right” and a warranty nobody answers the phone for.
           </p>
           <p>
-            At {BUSINESS.name} every listing shows the real donor mileage and the real price for each unit. You pick the one that fits your budget,
+            At {BUSINESS.name} you see the donor mileage and the price of each unit up front. Some listings are priced on request, and those say “Call for price”. You pick the one that fits your budget,
             send us your VIN and we confirm the fit before it ships. If you want to see it first, we text you photos of the exact unit.
           </p>
           <h2>Where the parts come from</h2>
           <p>
-            Our units are pulled from donor vehicles, with the donor&apos;s mileage listed for each, then checked over, cleaned and palletized for freight. Alongside the {total.toLocaleString("en-US")} units listed on this site,
-            we source from a network of {BUSINESS.networkSize} engines and transmissions, so if your vehicle isn&apos;t listed, text us the VIN and we&apos;ll usually find one within a day.
+            Some units come from our own yard and some from our supplier network, which covers {BUSINESS.networkSize} engines and transmissions. Either way, they are pulled from donor vehicles, tested and inspected, cleaned and palletized for freight.
+          </p>
+          <p>
+            This site has {total.toLocaleString("en-US")} listings today. If your vehicle isn&apos;t listed, text us the VIN and we&apos;ll usually find one within a day.
           </p>
         </div>
         <div className="grid content-start gap-4">

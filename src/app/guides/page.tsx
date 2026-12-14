@@ -1,16 +1,28 @@
 import Link from "next/link";
 import { PageHero, PageShell } from "@/components/site-chrome";
 import { Reveal } from "@/components/reveal";
+import { siteUrl } from "@/lib/business";
 import { GUIDES } from "@/lib/guides";
 
 export const metadata = {
   title: "Guides",
+  alternates: { canonical: "/guides" },
   description: "Practical guides from Junkyard Used Parts: installing a used engine or transmission and finding your engine code from your VIN.",
 };
 
 export default function Page() {
+  const base = siteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${base}/` },
+      { "@type": "ListItem", position: 2, name: "Guides", item: `${base}/guides` },
+    ],
+  };
   return (
     <PageShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PageHero crumbs={[{ name: "Home", href: "/" }, { name: "Guides", href: "/guides" }]} eyebrow="Guides" title={<>Used engine &amp; transmission guides: <span className="text-gold-grad">know what you&apos;re buying.</span></>}>
         Practical advice for getting the right part and installing it so it lasts.
       </PageHero>

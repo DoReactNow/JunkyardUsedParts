@@ -9,7 +9,7 @@ import { BUSINESS, siteUrl } from "@/lib/business";
 import { catalogPath, drivetrainMismatch, type Kind } from "@/lib/catalog";
 import { normalizeModel } from "@/lib/models";
 import { db } from "@/lib/db";
-import { money, partUrl, warrantyAdj, partTypeLabel } from "@/lib/inventory";
+import { listPricedFirst, money, partUrl, warrantyAdj, partTypeLabel } from "@/lib/inventory";
 import { salesSummary } from "@/lib/site-data";
 import { listedOptions } from "@/lib/unit-options";
 import { recordRefView } from "@/lib/refs";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Full spec titles run past 100 characters; search results show about 60.
   const miles = part.mileage ? `, ${Math.round(part.mileage / 1000)}K Miles` : "";
   const code = await listedCode(part);
-  const name = `${part.year} ${part.make} ${part.model} Used ${code ? `${codeShort(code.kind, code.code, code.size)} ${part.partType}` : partTypeLabel(part.partType, part.spec)}`;
+  const name = `${part.year} ${part.make} ${normalizeModel(part.make, part.model)} Used ${code ? `${codeShort(code.kind, code.code, code.size)} ${part.partType}` : partTypeLabel(part.partType, part.spec)}`;
   const tail = ` ${part.price > 0 ? money(part.price) : "Text us for a price"}, with a ${warrantyAdj(part.warranty)} warranty from ${BUSINESS.name}.`;
   const spec = part.title.length + tail.length <= 158 ? part.title : `${part.title.slice(0, 154 - tail.length).replace(/\s+\S*$/, "")}…`;
   const full = `${name}${miles}`;
@@ -63,7 +63,8 @@ const SHOP_SHIPPING = {
   deliveryTime: {
     "@type": "ShippingDeliveryTime",
     handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
-    transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
+    // handling + transit = the 5–7 days the shipping policy promises
+    transitTime: { "@type": "QuantitativeValue", minValue: 4, maxValue: 4, unitCode: "DAY" },
   },
 };
 
@@ -100,7 +101,7 @@ function productJsonLd(part: Part, sold: boolean) {
   const description =
     part.description ||
     `Used ${part.partType.toLowerCase()} for a ${part.year} ${part.make} ${model}${part.spec ? `, ${part.spec}` : ""}. ` +
-      `${miles}matched to your VIN before it ships, with a ${warrantyAdj(part.warranty)} warranty.`;
+      `${miles ? `${miles}matched` : "Matched"} to your VIN before it ships, with a ${warrantyAdj(part.warranty)} warranty.`;
   const crumbs = [
     { name: "Home", href: "/" },
     ...(kind
@@ -183,9 +184,9 @@ export default async function PartPage({ params }: { params: Params }) {
   }
 
   const [siblings, sales, code] = await Promise.all([
-    db.part.findMany({
+    listPricedFirst({
       where: { status: "available", year: part.year, make: part.make, model: part.model, partType: part.partType, NOT: { id: part.id } },
-      orderBy: { price: "asc" },
+      orderBy: [{ price: "asc" }],
       take: 6,
     }),
     salesSummary(),

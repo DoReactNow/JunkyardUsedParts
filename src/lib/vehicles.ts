@@ -97,11 +97,7 @@ export async function modelsForYear(make: string, year: number, partWhere: objec
   const [official, everyYear, ours] = await Promise.all([
     vpicModels(make, year),
     vpicAllModels(make),
-    db.part.findMany({
-      where: { status: "available", year, ...makeWhere(make), ...partWhere },
-      distinct: ["model"],
-      select: { model: true },
-    }),
+    db.part.groupBy({ by: ["model"], where: { status: "available", year, ...makeWhere(make), ...partWhere } }),
   ]);
   const byKey = new Map<string, FinderModel>();
   // spec-list names first, so picking a model finds its specs
@@ -130,7 +126,7 @@ export function makeWhere(make: string) {
 
 /** Makes we have something listed for, in a given year (marks "in stock" in the finder). */
 export async function stockedMakes(year: number, partWhere: object) {
-  const rows = await db.part.findMany({ where: { status: "available", year, ...partWhere }, distinct: ["make"], select: { make: true } });
+  const rows = await db.part.groupBy({ by: ["make"], where: { status: "available", year, ...partWhere } });
   return new Set(rows.map((r) => normMake(r.make)));
 }
 

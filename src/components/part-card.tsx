@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Part } from "@prisma/client";
 import { money, partUrl, warrantyAdj, displacement } from "@/lib/inventory";
+import { normalizeModel } from "@/lib/models";
 import { isStockPhoto, pickPhotos, stockSrcSet } from "@/lib/photos";
 
 type ImgPart = Pick<Part, "imageUrl" | "partType" | "make" | "model" | "spec"> & { photos?: string[] };
@@ -23,7 +24,7 @@ export const partImage = (p: ImgPart) => partImages(p).files[0];
 /** Alt text that says what the photo is: the unit itself, an example of the same part, or a drawing. */
 export function partImageAlt(p: ImgPart & Pick<Part, "year">) {
   const img = partImages(p);
-  const what = `${p.year} ${p.make} ${p.model} ${p.partType.toLowerCase()}`;
+  const what = `${p.year} ${p.make} ${normalizeModel(p.make, p.model)} ${p.partType.toLowerCase()}`;
   if (img.kind === "own") return `Used ${what}`;
   if (img.kind === "example") return `${what} (example photo)`;
   return `${p.partType} illustration`;
@@ -56,7 +57,7 @@ export function PartCard({ part }: { part: Part }) {
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="text-[16px] font-bold leading-snug">
-          {part.year} {part.make} {part.model}
+          {part.year} {part.make} {normalizeModel(part.make, part.model)}
           {displacement(part.spec) && <span className="font-semibold text-steel"> · {displacement(part.spec)}</span>}
         </h3>
         {part.spec && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-steel">{part.spec}</p>}

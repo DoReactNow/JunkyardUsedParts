@@ -63,7 +63,7 @@ export function UnitPicker({
         <span className="text-[12.5px] text-steel">Stock No. <b className="font-semibold text-ink">{unitRef}</b></span>
       </div>
       <p className="mt-1.5 text-[12.5px] leading-snug text-steel">
-        {options.length > 1 ? "Options available through our supplier network. " : ""}We confirm the exact unit against your VIN and text you photos of it before it ships.
+        {options.length > 1 ? "Options come from our own yard and our supplier network. " : ""}We confirm the exact unit against your VIN before it ships. Want photos of it first? Text us before you pay.
       </p>
       <div className="mt-3 grid gap-2.5" role="radiogroup" aria-label="Choose mileage and price">
         {options.map((o) => {

@@ -99,6 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The importer is part of the hash, so a fix to it re-imports the catalog on the next deploy
       - name: Decrypt the catalog (kept encrypted in the repo; key in the CATALOG_KEY secret)
         env:
           CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
@@ -106,7 +107,7 @@ jobs:
           mkdir -p catalog
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:CATALOG_KEY -in data/catalog.tar.gz.enc | tar -xzf - -C catalog
           echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-          echo "CATALOG_HASH=$(cat catalog/*.gz | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+          echo "CATALOG_HASH=$(cat catalog/*.gz scripts/import-catalog.mjs | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
           ls -l catalog
 
       - name: Copy compose file and catalog to the VPS
@@ -163,6 +164,7 @@ jobs:
             set -e
             cd /opt/junkyard_used_parts
             mkdir -p backups
+            STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
             # 0. Memory check: don't start if the VPS is already short on memory (protects the other apps)
             AVAIL=$(free -m | awk '/^Mem:/{print $7}')
@@ -246,6 +248,13 @@ jobs:
               echo "$CATALOG_HASH" > .catalog-hash
             else
               echo "== catalog unchanged ($CATALOG_HASH), import skipped"
+            fi
+
+            # 7. Tell Bing & co. (IndexNow) which pages changed. The first run sends every page. Never fails the deploy.
+            if docker exec jup_app node scripts/indexnow.mjs "$(cat .indexnow-sent 2>/dev/null)"; then
+              echo "$STARTED_AT" > .indexnow-sent
+            else
+              echo "::warning::IndexNow was not updated; the next deploy tries again."
             fi
 
             docker image prune -f >/dev/null

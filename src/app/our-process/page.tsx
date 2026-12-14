@@ -11,13 +11,13 @@ export const metadata = {
 };
 
 const BEFORE = [
-  { t: "Find your unit", d: "Use the part finder, search by engine or transmission code, or send us your VIN. Every listing shows the donor mileage and a price for each unit." },
+  { t: "Find your unit", d: "Use the part finder, search by engine or transmission code, or send us your VIN. Most listings show the donor mileage and a price for each unit; the rest say “Call for price” and we text you one." },
   { t: "Confirm the fit", d: "Send your VIN with the order (or before it). We match the factory engine code, transmission version and drivetrain to the unit you picked." },
   { t: "See it if you want to", d: "Ask by text and we send photos of the exact unit. If it isn't what you expected, you don't have to buy it." },
 ];
 
 const AFTER = [
-  { t: "Final check", d: "The unit is looked over one more time for cracks, leaks and missing parts before it's released." },
+  { t: "Final check", d: "Engines are tested for compression and transmissions for shift quality. Then we check for cracks, leaks and missing parts before the unit is released." },
   { t: "Clean and palletize", d: "It's washed down, drained for freight, then strapped and wrapped on a pallet." },
   { t: "Freight pickup", d: `A freight carrier collects it, usually within 1–3 business days. You get the tracking number by text.` },
   { t: "Delivery", d: `Most orders arrive ${BUSINESS.deliveryDays} after ordering. Free to a repair shop; home delivery is quoted first.` },
@@ -54,7 +54,7 @@ export default function ProcessPage() {
       <section className="bg-ink py-14 text-white">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-gold-2">After you order</div>
-          <h2 className="headline mt-2 text-[2.4rem] leading-none">From our yard to your door</h2>
+          <h2 className="headline mt-2 text-[2.4rem] leading-none">From order to delivery</h2>
           <ol className="mt-10 grid gap-6 md:grid-cols-5">
             {AFTER.map((s, i) => (
               <Reveal as="li" key={s.t} delay={i * 70} className="relative border-t-2 border-gold pt-5">

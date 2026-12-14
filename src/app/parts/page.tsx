@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { money, typeWhere } from "@/lib/inventory";
+import { listPricedFirst, money, typeWhere } from "@/lib/inventory";
 import { BUSINESS, TEL_HREF, smsWithBody } from "@/lib/business";
 import { makeWhere, modelMatches } from "@/lib/vehicles";
 import { QuoteForm } from "@/components/quote-form";
@@ -39,11 +39,10 @@ export default async function PartsPage({ searchParams }: { searchParams: SP }) 
   const base = { status: "available", ...typeWhere(sp.type), ...(sp.make ? makeWhere(sp.make) : {}) };
 
   // Customers pick models from the full US list ("F-150"); listings may say "F150", so match loosely.
-  const pool = await db.part.findMany({
+  const pool = await listPricedFirst({
     where: { ...base, ...(year ? { year } : {}) },
     orderBy: [{ year: "desc" }, { make: "asc" }, { price: "asc" }],
-    take: sp.make ? 2000 : undefined,
-    ...(sp.make ? {} : { skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+    ...(sp.make ? { take: 2000 } : { skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
   });
   const matched = sp.model ? pool.filter((p) => modelMatches(p.model, sp.model!)) : pool;
   const total = sp.make ? matched.length : await db.part.count({ where: { ...base, ...(year ? { year } : {}) } });
@@ -54,7 +53,7 @@ export default async function PartsPage({ searchParams }: { searchParams: SP }) 
   // Nothing for that exact year: same make/model in nearby years, and an estimated price range
   const nearby =
     parts.length === 0 && sp.make && sp.model && year
-      ? (await db.part.findMany({ where: { ...base, year: { gte: year - 3, lte: year + 3 } }, orderBy: { price: "asc" }, take: 400 }))
+      ? (await listPricedFirst({ where: { ...base, year: { gte: year - 3, lte: year + 3 } }, orderBy: [{ price: "asc" }], take: 400 }))
           .filter((p) => modelMatches(p.model, sp.model!))
           .sort((a, b) => Math.abs(a.year - year) - Math.abs(b.year - year))
           .slice(0, 3)

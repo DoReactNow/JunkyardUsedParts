@@ -1,4 +1,4 @@
-// Site-wide structured data: who the business is (AutoPartsStore) and the site itself (WebSite).
+// Site-wide structured data: who the business is (OnlineStore) and the site itself (WebSite).
 // Built from BUSINESS so name, address, phone and hours always match the visible pages.
 // No aggregateRating or reviews until real customer reviews exist.
 import { BUSINESS, CLOSE_HOUR, OPEN_HOUR, siteUrl } from "@/lib/business";
@@ -12,11 +12,12 @@ export function businessJsonLd() {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "AutoPartsStore",
+        // Online only, no counter pickup: OnlineStore, not a walk-in AutoPartsStore.
+        "@type": "OnlineStore",
         "@id": org,
         name: BUSINESS.name,
         url,
-        logo: `${url}/brand/jg-mark.png`,
+        logo: `${url}/icon.png`,
         image: `${url}/brand/og.png`,
         description:
           "Used engines, transmissions and major auto parts, VIN-matched and shipped by freight to all 50 states, with a 3-month warranty and free delivery to repair shops in the lower 48.",
@@ -31,15 +32,7 @@ export function businessJsonLd() {
           addressCountry: "US",
         },
         areaServed: { "@type": "Country", name: "United States" },
-        currenciesAccepted: "USD",
-        openingHoursSpecification: [
-          {
-            "@type": "OpeningHoursSpecification",
-            dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-            opens: hh(OPEN_HOUR),
-            closes: hh(CLOSE_HOUR),
-          },
-        ],
+        ...(BUSINESS.profiles.length ? { sameAs: BUSINESS.profiles } : {}),
         contactPoint: [
           {
             "@type": "ContactPoint",

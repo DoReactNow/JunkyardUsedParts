@@ -27,7 +27,12 @@ export function normalizeModel(make: string, model: string) {
   let s = model.replace(/\s+/g, " ").trim();
   const fixed = FIXES[`${make}|${s}`.toLowerCase()];
   if (fixed) return fixed;
+  // "Ram 1500" filed under Ram, "Ford F450 Pickup" under Ford: the make is already shown in front of the model.
+  if (s.toLowerCase().startsWith(`${make.toLowerCase()} `)) s = s.slice(make.length).trim();
+  // Catalog labels left on the end of a name: "Accord used", "Truck-F150 REMAN".
+  s = s.replace(/\s+(?:used|reman)$/i, "");
   s = fixCase(s);
+  if (make === "BMW") s = s.replace(/^(\d{3})([A-Z][a-z]{0,2})(?= |$)/, (_, n: string, tail: string) => n + tail.toLowerCase()).replace(/\bXdrive\b/, "xDrive"); // "335Is" → "335is"
   // "Suburban-1500", "Escalade-ESV", "Montero-Sport" → spaces. Short prefixes keep their hyphen
   // ("F-150", "CX-5", "E-Pace"); the URL slug is the same either way.
   s = s.replace(/([A-Za-z]{3,})-(?=[A-Za-z0-9])/g, "$1 ");

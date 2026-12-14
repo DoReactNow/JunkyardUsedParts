@@ -57,6 +57,42 @@ services:
       - traefik.http.middlewares.jup-nowww.redirectregex.permanent=true
       - traefik.http.services.jup-app.loadbalancer.server.port=3000
 
+  # Answers only while the app is down or restarting (deploys, crashes). Without it Traefik says "404 page not
+  # found", which tells search engines the pages are gone; 503 + Retry-After tells them to come back.
+  # Priority 1 is below the app's router, so the app gets every request whenever it is up.
+  fallback:
+    image: nginx:1.27-alpine
+    container_name: jup_fallback
+    restart: unless-stopped
+    mem_limit: 32m
+    command:
+      - sh
+      - -c
+      - |
+        cat > /etc/nginx/conf.d/default.conf <<'CONF'
+        server {
+          listen 80;
+          server_tokens off;
+          default_type text/html;
+          add_header Retry-After 60 always;
+          add_header Cache-Control "no-store" always;
+          location / {
+            return 503 '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="15"><title>Back in a minute | Junkyard Used Parts</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0c2b2c;color:#fff;font:17px/1.6 system-ui,sans-serif;text-align:center"><div style="padding:24px"><h1 style="margin:0 0 8px">Back in a minute</h1><p>The site is restarting. This page reloads by itself.</p><p>Need a part now? Call <a style="color:#e8b93a" href="tel:+19044815300">(904) 481-5300</a> or text <a style="color:#e8b93a" href="sms:+19049024747">(904) 902-4747</a>.</p></div></body></html>';
+          }
+        }
+        CONF
+        exec nginx -g 'daemon off;'
+    networks: [traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-root_default}
+      - traefik.http.routers.jup-fallback.rule=Host(`${SITE_HOST:-junkyardusedparts.com}`) || Host(`www.${SITE_HOST:-junkyardusedparts.com}`)
+      - traefik.http.routers.jup-fallback.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.jup-fallback.priority=1
+      - traefik.http.routers.jup-fallback.tls=true
+      - traefik.http.routers.jup-fallback.tls.certresolver=${TRAEFIK_CERTRESOLVER:-mytlschallenge}
+      - traefik.http.services.jup-fallback.loadbalancer.server.port=80
+
 networks:
   internal:
   traefik:

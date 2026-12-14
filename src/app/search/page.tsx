@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { findMatches } from "@/lib/inventory";
+import { findMatches, listPricedFirst } from "@/lib/inventory";
 import { cleanVin, decodeVin, isVin } from "@/lib/vin";
 import { looksLikeRef } from "@/lib/refs";
 import { BUSINESS, smsWithBody } from "@/lib/business";
@@ -96,7 +96,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
   const [total, parts] = words.length
     ? await Promise.all([
         db.part.count({ where }),
-        db.part.findMany({ where, orderBy: [{ year: "desc" }, { price: "asc" }], skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+        listPricedFirst({ where, orderBy: [{ year: "desc" }, { price: "asc" }], skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
       ])
     : [0, []];
   const pages = Math.ceil(total / PER_PAGE);

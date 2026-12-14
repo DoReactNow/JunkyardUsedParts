@@ -1,4 +1,4 @@
-import type { Part } from "@prisma/client";
+import type { Part, Prisma } from "@prisma/client";
 import { db } from "./db";
 import type { DecodedVehicle } from "./vin";
 import { fitOf, type FitVehicle } from "./vin-fit";
@@ -71,6 +71,24 @@ export async function findMatches(opts: {
     .map(({ part, score, reasons }) => ({ part, score, reasons }));
 }
 
+/**
+ * A page of listings with priced units ahead of "call for price" ones. Those are stored as price 0, so a plain
+ * price sort would put them at the top.
+ */
+export async function listPricedFirst(q: { where: Prisma.PartWhereInput; orderBy: Prisma.PartOrderByWithRelationInput[]; skip?: number; take: number }) {
+  const { orderBy, take, skip = 0 } = q;
+  const order = [...orderBy, { id: "asc" as const }]; // ties keep their place from page to page
+  const priced = { AND: [q.where, { price: { gt: 0 } }] };
+  const rows = await db.part.findMany({ where: priced, orderBy: order, skip, take });
+  if (rows.length === take) return rows;
+  const before = rows.length ? skip + rows.length : await db.part.count({ where: priced });
+  const rest = await db.part.findMany({ where: { AND: [q.where, { price: { lte: 0 } }] }, orderBy: order, skip: Math.max(0, skip - before), take: take - rows.length });
+  return [...rows, ...rest];
+}
+
+/** A listing's name in structured data: the title plus its spec, so five 2012 Civic engines aren't all called the same. */
+export const listingName = (p: Pick<Part, "title" | "spec">) => (p.spec && !p.title.includes(p.spec) ? `${p.title}, ${p.spec}` : p.title);
+
 /** Distinct values for the Year → Make → Model → Part finder. */
 export async function finderOptions(q: { partType?: string; year?: number; make?: string }) {
   const where = {
@@ -79,19 +97,14 @@ export async function finderOptions(q: { partType?: string; year?: number; make?
     ...(q.year ? { year: q.year } : {}),
   };
   if (!q.year) {
-    const rows = await db.part.findMany({ where, distinct: ["year"], select: { year: true }, orderBy: { year: "desc" } });
+    const rows = await db.part.groupBy({ by: ["year"], where, orderBy: { year: "desc" } });
     return rows.map((r) => String(r.year));
   }
   if (!q.make) {
-    const rows = await db.part.findMany({ where, distinct: ["make"], select: { make: true }, orderBy: { make: "asc" } });
+    const rows = await db.part.groupBy({ by: ["make"], where, orderBy: { make: "asc" } });
     return rows.map((r) => r.make);
   }
-  const rows = await db.part.findMany({
-    where: { ...where, make: q.make },
-    distinct: ["model"],
-    select: { model: true },
-    orderBy: { model: "asc" },
-  });
+  const rows = await db.part.groupBy({ by: ["model"], where: { ...where, make: q.make }, orderBy: { model: "asc" } });
   return rows.map((r) => r.model);
 }
 

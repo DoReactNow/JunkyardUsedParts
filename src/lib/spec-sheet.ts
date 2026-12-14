@@ -13,13 +13,26 @@ export function vinMark(spec: string): VinMark | null {
 
 const first = (spec: string, list: [RegExp, string][]) => list.find(([re]) => re.test(spec))?.[1];
 
+/** "w/o turbo", "without turbo", "non-turbo", "w/o supercharged": the spec says the engine does NOT have it. */
+const withoutBoost = (spec: string) => spec.replace(/\b(?:w\/o|without|non)[\s-]*(?:twin[\s-]*)?(?:turbo|supercharge)\w*/gi, " ");
+
+const BODY: [RegExp, string][] = [[/\b(?:sdn|sedan)\b/i, "Sedan"], [/\b(?:hbk|htbk|hatchback)\b/i, "Hatchback"], [/\b(?:conv|convertible)\b/i, "Convertible"], [/\b(?:cpe|coupe)\b/i, "Coupe"], [/\b(?:wgn|wagon)\b/i, "Wagon"]];
+
+/** Drops the catalog's "Vehicle Type" when the factory spec names a different body ("Sdn" on a "Hatchback"). */
+export function checkedSpecs(specs: Record<string, string>, spec: string): Record<string, string> {
+  const named = BODY.filter(([re]) => re.test(spec)).map(([, body]) => body);
+  if (!specs["Vehicle Type"] || !named.length || named.includes(specs["Vehicle Type"])) return specs;
+  return Object.fromEntries(Object.entries(specs).filter(([k]) => k !== "Vehicle Type"));
+}
+
 export function specFacts(spec: string, partType: string): [string, string][] {
+  const boost = withoutBoost(spec);
   const facts: [string, string | undefined][] = [
     ["Transmission type", partType === "Transmission" ? first(spec, [[/\bCVT\b/, "CVT"], [/\bAT\b|automatic/i, "Automatic"], [/\bMT\b|manual/i, "Manual"]]) : undefined],
     ["Speeds", spec.match(/\b(\d{1,2})[\s-]*speed/i)?.[1]],
     ["Engine size", spec.match(/\b\d{1,2}\.\d(?=\s*L\b)/i)?.[0]?.concat("L")],
     ["Cylinders", spec.match(/\b(\d{1,2})\s*cyl(?:inder)?\b/i)?.[1]],
-    ["Aspiration", first(spec, [[/twin[\s-]*turbo/i, "Twin turbo"], [/turbo diesel|turbo/i, "Turbocharged"], [/supercharged/i, "Supercharged"], [/naturally aspirated/i, "Naturally aspirated"]])],
+    ["Aspiration", first(boost, [[/twin[\s-]*turbo/i, "Twin turbo"], [/turbo diesel|turbo/i, "Turbocharged"], [/supercharged/i, "Supercharged"], [/naturally aspirated/i, "Naturally aspirated"]])],
     ["Fuel", first(spec, [[/plug-?in|phev/i, "Plug-in hybrid"], [/hybrid/i, "Hybrid"], [/diesel/i, "Diesel"], [/flex/i, "Flex fuel"], [/electric/i, "Electric"], [/gasoline/i, "Gasoline"]])],
     ["Drivetrain", first(spec, [[/\bAWD\b/i, "AWD"], [/\bFWD\b/i, "FWD"], [/\bRWD\b/i, "RWD"], [/\b4x4\b|\b4WD\b/i, "4x4"], [/\b4x2\b|\b2WD\b/i, "2WD"]])],
     ["Part ID", spec.match(/\bID\s+([A-Z0-9-]{3,})/i)?.[1]],

@@ -28,6 +28,9 @@ export const BUSINESS = {
   founded: 2022,
   // Parts sold since founding (owner figure)
   soldSince: "100K+",
+  // Full URLs of the profiles the business controls (Google, Bing Places, BBB, LinkedIn, YouTube). Each one added
+  // here is listed in the structured data (sameAs). Only this business's own profiles, never another site's.
+  profiles: [] as string[],
 } as const;
 
 export const ADDRESS_LINE = `${BUSINESS.street}, ${BUSINESS.city}, ${BUSINESS.state} ${BUSINESS.zip}`;

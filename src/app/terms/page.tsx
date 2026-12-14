@@ -28,7 +28,7 @@ export default function TermsPage() {
 
       <h2>2. Listings, quotes and prices</h2>
       <p>
-        Each listing shows the unit&apos;s donor mileage and price. Photos are example photos unless marked otherwise. Prices and availability can
+        Listings show the unit&apos;s donor mileage and price, or say “Call for price” when we quote it on request. Photos are example photos unless marked otherwise. Prices and availability can
         change until your order is paid. Quotes sent by text or email are valid for the unit and price stated, subject to availability.
       </p>
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
 import { KINDS, catalogPath, drivetrainMismatch, fitTitle, fromText, lowestPrice, pageStats, popularListings, isIndexable, listingsFor, makesFor, modelsFor, resolveMake, resolveModel, yearsFor, type Facet, type Kind } from "@/lib/catalog";
-import { money, partUrl } from "@/lib/inventory";
+import { listingName, money, partUrl } from "@/lib/inventory";
 import { codeOf, codePath, codesFor } from "@/lib/codes";
 import { specsFor } from "@/lib/specs";
 import { PageHero, PageShell } from "./site-chrome";
@@ -210,11 +210,11 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
   const faq = [
     {
       q: `Will a used ${what} fit my vehicle?`,
-      a: `Send us your VIN with your order or before it. We read the factory engine code, drivetrain and options from it and confirm the ${k.singular} matches before it leaves our yard.`,
+      a: `Send us your VIN with your order or before it. We use it to look up the factory engine, drivetrain and options, and confirm the ${k.singular} matches before it ships.`,
     },
     {
       q: `How much is a used ${what}?`,
-      a: `${from > 0 ? `Prices for a used ${what} currently start at ${money(from)}.` : `Text us your VIN for a price on a used ${what}.`} Every unit is listed with its own donor mileage and price, and each includes a ${BUSINESS.warrantyAdj} warranty and free freight to a repair shop. Home delivery is priced by text before shipping.`,
+      a: `${from > 0 ? `Prices for a used ${what} currently start at ${money(from)}.` : `Text us your VIN for a price on a used ${what}.`} Each listing shows its donor mileage and price where we have them, and every unit includes a ${BUSINESS.warrantyAdj} warranty and free freight to a repair shop. Home delivery is priced by text before shipping.`,
     },
     { q: "Can I get photos of the unit first?", a: "Yes. Text us the Stock No. and we'll send pictures of the actual unit you'd be buying." },
     { q: "When will it arrive?", a: `Most freight deliveries arrive ${BUSINESS.deliveryDays} after ordering. We ship to all 50 states and text you tracking.` },
@@ -229,7 +229,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
     {
       "@context": "https://schema.org",
       "@type": "ItemList",
-      itemListElement: listings.slice(0, 12).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl()}${partUrl(p)}`, name: p.title })),
+      itemListElement: listings.slice(0, 12).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl()}${partUrl(p)}`, name: listingName(p) })),
     },
     {
       "@context": "https://schema.org",

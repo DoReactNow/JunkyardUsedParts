@@ -4,8 +4,7 @@ import { PartCard, partImages } from "@/components/part-card";
 import { ProductView } from "@/components/product-view";
 import { PageShell } from "@/components/site-chrome";
 import { SoldShowcase } from "@/components/trust";
-import { db } from "@/lib/db";
-import { typeWhere } from "@/lib/inventory";
+import { listPricedFirst, typeWhere } from "@/lib/inventory";
 import { salesSummary } from "@/lib/site-data";
 import { specsFor, yearsWithSpec } from "@/lib/specs";
 import { unitOptions, unitRef } from "@/lib/unit-options";
@@ -38,9 +37,9 @@ export default async function OptionsPage({ searchParams }: { searchParams: SP }
   const [options, sales, nearby] = await Promise.all([
     unitOptions(vehicle),
     salesSummary(),
-    db.part.findMany({
+    listPricedFirst({
       where: { status: "available", ...typeWhere(type), ...makeWhere(make), year: { gte: year - 3, lte: year + 3 } },
-      orderBy: { price: "asc" },
+      orderBy: [{ price: "asc" }],
       take: 200,
     }),
   ]);

@@ -90,7 +90,7 @@ export const FAMILIES: Family[] = [
   {
     id: "5-4-TRITON", name: "5.4L Triton V8", short: "5.4L Triton",
     match: (m, y, s) => ["Ford", "Lincoln"].includes(m) && litres(s) === "5.4" && y >= 1997 && y <= 2014 && !isDiesel(s),
-    about: "Ford's 5.4L Triton V8, part of the Modular engine family, ran in the F-150, F-250 and F-350 Super Duty, Expedition, E-Series vans and Lincoln Navigator from 1997 to 2014. Two-valve and three-valve versions use different heads and timing parts, so your VIN decides which one fits.",
+    about: "Ford's 5.4L Triton V8, part of the Modular engine family, ran in the F-150, F-250 and F-350 Super Duty, Expedition, E-Series vans and Lincoln Navigator from 1997 to 2014. Two-valve and three-valve versions use different heads and timing parts, and the 1999–2004 Navigator used a four-valve DOHC version, so your VIN decides which one fits.",
   },
   {
     id: "4-6-MODULAR", name: "4.6L Modular V8", short: "4.6L V8",
@@ -215,7 +215,10 @@ export function codeAbout(kind: Kind, code: string, size: string | null) {
 
 export const codePath = (kind: Kind, code: string) => `/${kind}/code/${code.toLowerCase()}`;
 
-export type CodeFacet = { code: string; count: number; from: number; to: number; size: string | null; updated: Date; makes: string[] };
+/** `top` holds the ids of the listings a code page shows, so the page never has to scan the catalog itself. */
+export type CodeFacet = { code: string; count: number; from: number; to: number; size: string | null; updated: Date; makes: string[]; top: string[] };
+export const CODE_PAGE_LISTINGS = 24;
+const SCAN_BATCH = 4000;
 
 /** Every code with at least MIN_CODE_LISTINGS listed units, most units first. */
 // codesFor scans every listing of a kind (tens of thousands of rows): cached, refreshed in the background.
@@ -224,32 +227,50 @@ export function codesFor(kind: Kind): Promise<CodeFacet[]> {
 }
 
 async function computeCodes(kind: Kind): Promise<CodeFacet[]> {
-  const rows = await db.part.findMany({ where: { status: "available", partType: KINDS[kind].partType }, select: { spec: true, make: true, year: true, price: true, updatedAt: true } });
-  const by = new Map<string, { count: number; from: number; to: number; updated: Date; sizes: Map<string, number>; makes: Set<string> }>();
-  for (const r of rows) {
-    const code = codeOf(kind, r.spec, r.make, r.year);
-    if (!code) continue;
-    const f = by.get(code) ?? by.set(code, { count: 0, from: r.price || Infinity, to: r.price, updated: r.updatedAt, sizes: new Map(), makes: new Set() }).get(code)!;
-    if (r.updatedAt > f.updated) f.updated = r.updatedAt;
-    f.count++;
-    f.makes.add(r.make);
-    if (r.price > 0) f.from = Math.min(f.from, r.price);
-    f.to = Math.max(f.to, r.price);
-    const size = r.spec.match(SIZE)?.[1];
-    if (size) f.sizes.set(size, (f.sizes.get(size) ?? 0) + 1);
+  type Acc = { count: number; from: number; to: number; updated: Date; sizes: Map<string, number>; makes: Set<string>; top: { id: string; price: number }[] };
+  const by = new Map<string, Acc>();
+  // Priced units first (cheapest up), then units priced by text (stored as 0).
+  const rank = (a: { price: number }, b: { price: number }) => Number(b.price > 0) - Number(a.price > 0) || a.price - b.price;
+  // In batches: tens of thousands of rows at once would take most of the container's memory.
+  for (let cursor: string | undefined; ; ) {
+    const rows = await db.part.findMany({
+      where: { status: "available", partType: KINDS[kind].partType },
+      select: { id: true, spec: true, make: true, year: true, price: true, updatedAt: true },
+      orderBy: { id: "asc" },
+      take: SCAN_BATCH,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    for (const r of rows) {
+      const code = codeOf(kind, r.spec, r.make, r.year);
+      if (!code) continue;
+      const f = by.get(code) ?? by.set(code, { count: 0, from: r.price || Infinity, to: r.price, updated: r.updatedAt, sizes: new Map(), makes: new Set(), top: [] }).get(code)!;
+      f.top.push({ id: r.id, price: r.price });
+      if (f.top.length > 500) f.top = f.top.sort(rank).slice(0, CODE_PAGE_LISTINGS);
+      if (r.updatedAt > f.updated) f.updated = r.updatedAt;
+      f.count++;
+      f.makes.add(r.make);
+      if (r.price > 0) f.from = Math.min(f.from, r.price);
+      f.to = Math.max(f.to, r.price);
+      const size = r.spec.match(SIZE)?.[1];
+      if (size) f.sizes.set(size, (f.sizes.get(size) ?? 0) + 1);
+    }
+    if (rows.length < SCAN_BATCH) break;
+    cursor = rows[rows.length - 1].id;
   }
   return [...by.entries()]
     .filter(([, f]) => f.count >= MIN_CODE_LISTINGS)
-    .map(([code, f]) => ({ code, count: f.count, from: Number.isFinite(f.from) ? f.from : 0, to: f.to, updated: f.updated, size: [...f.sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, makes: [...f.makes] }))
+    .map(([code, f]) => ({ code, count: f.count, from: Number.isFinite(f.from) ? f.from : 0, to: f.to, updated: f.updated, size: [...f.sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, makes: [...f.makes], top: f.top.sort(rank).slice(0, CODE_PAGE_LISTINGS).map((t) => t.id) }))
     .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
 }
 
-export async function listingsForCode(kind: Kind, code: string) {
-  const rows = await db.part.findMany({
-    where: { status: "available", partType: KINDS[kind].partType },
-    orderBy: [{ price: "asc" }],
-  });
-  return rows.filter((p) => codeOf(kind, p.spec, p.make, p.year) === code);
+/**
+ * The listings a code page shows. Loads only those rows: this used to read every listing of the kind on each
+ * visit, which took more memory than the container has and could stop the whole site.
+ */
+export async function listingsForCode(facet: CodeFacet) {
+  const rows = await db.part.findMany({ where: { id: { in: facet.top }, status: "available" } });
+  const at = new Map(facet.top.map((id, i) => [id, i]));
+  return rows.sort((a, b) => at.get(a.id)! - at.get(b.id)!);
 }
 
 // Makes that can use a code family. The spec data has a few rows filed under the wrong make

@@ -11,6 +11,7 @@ import { createReadStream, readFileSync, existsSync } from "node:fs";
 import { createGunzip, gunzipSync } from "node:zlib";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
@@ -42,6 +43,17 @@ cols.forEach((c, i) => {
 });
 cols.length = 0; // member lists no longer needed
 
+// "2024 Ram Ram 1500 Used Transmission" → "2024 Ram 1500 …"; "Accord used Used Engine" → "Accord Used Engine".
+// Only the title changes: slug, stock number and the stored model stay as they are, so URLs never move.
+const cleanTitle = (title, make) => {
+  const m = make.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return title.replace(new RegExp(`^(\\d{4}) (${m}) ${m} `, "i"), "$1 $2 ").replace(/ (?:used|reman) (Used|Remanufactured) /i, " $1 ");
+};
+
+// Key order differs between the catalog file and what Postgres returns, so compare with sorted keys.
+const stable = (v) =>
+  Array.isArray(v) ? `[${v.map(stable).join()}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${k}:${stable(v[k])}`).join()}}` : JSON.stringify(v ?? null);
+
 const data = (r) => ({
   sourceId: r.sourceId,
   sourceSkus: r.sourceSkus,
@@ -52,7 +64,7 @@ const data = (r) => ({
   make: MAKE_FIX[r.make] ?? r.make,
   model: r.model,
   spec: r.spec,
-  title: r.title,
+  title: cleanTitle(r.title, r.make),
   condition: r.condition,
   price: r.price,
   mileage: r.mileage,
@@ -65,16 +77,46 @@ const data = (r) => ({
   status: r.status,
 });
 
+const FIELDS = ["sourceId", "sourceSkus", "slug", "stockNo", "partType", "year", "make", "model", "spec", "title", "condition", "price", "mileage", "warranty", "photos", "units", "specs", "tags", "collections", "status"];
+
 const seen = new Set();
 let created = 0;
 let updated = 0;
+let unchanged = 0;
+
+/**
+ * A stock number is 6 hex characters, so among 80,000 listings a few hundred come out the same. The second listing
+ * gets the next free number made from its own id; before this it was silently skipped as a duplicate.
+ */
+async function giveOwnStockNo(rows) {
+  const alt = (r, n) => `JU-${createHash("sha256").update(`${r.sourceId}|${n}`).digest("hex").slice(0, 6).toUpperCase()}`;
+  const options = new Map(rows.map((r) => [r, [r.stockNo, ...Array.from({ length: 8 }, (_, n) => alt(r, n + 1))]]));
+  const used = new Set((await db.part.findMany({ where: { stockNo: { in: [...options.values()].flat() } }, select: { stockNo: true } })).map((p) => p.stockNo));
+  for (const [r, list] of options) {
+    const free = list.find((no) => !used.has(no));
+    if (!free) throw new Error(`no free stock number for ${r.slug}`);
+    used.add(free);
+    r.stockNo = free;
+  }
+}
 
 async function flush(batch) {
-  const found = await db.part.findMany({ where: { sourceId: { in: batch.map((r) => r.sourceId) } }, select: { id: true, sourceId: true } });
+  const found = await db.part.findMany({ where: { sourceId: { in: batch.map((r) => r.sourceId) } }, select: { id: true, ...Object.fromEntries(FIELDS.map((f) => [f, true])) } });
   const ids = new Map(found.map((p) => [p.sourceId, p.id]));
   const fresh = batch.filter((r) => !ids.has(r.sourceId));
+  if (fresh.length) await giveOwnStockNo(fresh);
   if (fresh.length) created += (await db.part.createMany({ data: fresh.map(data), skipDuplicates: true })).count;
-  const known = batch.filter((r) => ids.has(r.sourceId));
+  // Only listings that really changed are written: each write moves updatedAt, which is the sitemap's "last modified".
+  const now = new Map(found.map((p) => [p.sourceId, p]));
+  const known = batch.filter((r) => {
+    const old = now.get(r.sourceId);
+    if (!old) return false;
+    r.stockNo = old.stockNo; // a number customers may already have never changes
+    const next = data(r);
+    const same = FIELDS.every((f) => next[f] === undefined || stable(next[f]) === stable(old[f]));
+    if (same) unchanged++;
+    return !same;
+  });
   if (known.length) {
     await db.$transaction(known.map((r) => db.part.update({ where: { id: ids.get(r.sourceId) }, data: data(r) })));
     updated += known.length;
@@ -99,7 +141,7 @@ async function main() {
     }
   }
   if (batch.length) await flush(batch);
-  console.log(`[catalog] ${total} listings: ${created} created, ${updated} updated`);
+  console.log(`[catalog] ${total} listings: ${created} created, ${updated} updated, ${unchanged} unchanged`);
 
   // Listings that dropped out of the catalog: mark sold, in pages of ids
   let gone = 0;
@@ -119,6 +161,12 @@ async function main() {
   }
   console.log(`[catalog] marked ${gone} sold (no longer in the catalog)`);
 
+  // Collections are replaced, but one that didn't change keeps its date.
+  const old = new Map((await db.collection.findMany()).map((c) => [c.slug, c]));
+  const dateOf = (c) => {
+    const o = old.get(c.slug);
+    return o && o.title === c.title && o.count === c.count && o.minPrice === (c.min ?? null) ? o.updatedAt : new Date();
+  };
   await db.$transaction([
     db.collection.deleteMany({}),
     db.collection.createMany({
@@ -129,6 +177,7 @@ async function main() {
         partType: c.kind === "engine" ? "Engine" : c.kind === "transmission" ? "Transmission" : null,
         count: c.count,
         minPrice: c.min ?? null,
+        updatedAt: dateOf(c),
       })),
     }),
   ]);

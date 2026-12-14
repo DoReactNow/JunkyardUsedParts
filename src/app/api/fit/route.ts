@@ -14,16 +14,17 @@ export async function GET(req: Request) {
   const base = { status: "available", partType };
   const cache = { headers: { "Cache-Control": "public, max-age=1800, s-maxage=1800" } };
 
+  // groupBy, not `distinct`: Prisma reads every matching row to work out distinct values.
   if (!year) {
-    const rows = await db.part.findMany({ where: base, distinct: ["year"], select: { year: true }, orderBy: { year: "desc" } });
+    const rows = await db.part.groupBy({ by: ["year"], where: base, orderBy: { year: "desc" } });
     return NextResponse.json(rows.map((r) => String(r.year)), cache);
   }
   if (!make) {
-    const rows = await db.part.findMany({ where: { ...base, year }, distinct: ["make"], select: { make: true }, orderBy: { make: "asc" } });
+    const rows = await db.part.groupBy({ by: ["make"], where: { ...base, year }, orderBy: { make: "asc" } });
     return NextResponse.json(rows.map((r) => r.make), cache);
   }
   if (!model) {
-    const rows = await db.part.findMany({ where: { ...base, year, make }, distinct: ["model"], select: { model: true }, orderBy: { model: "asc" } });
+    const rows = await db.part.groupBy({ by: ["model"], where: { ...base, year, make }, orderBy: { model: "asc" } });
     return NextResponse.json(rows.map((r) => r.model), cache);
   }
   const rows = await db.part.findMany({

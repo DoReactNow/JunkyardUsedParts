@@ -44,9 +44,10 @@ export default function ContactPage() {
             <div className="card flex items-start gap-4 p-6">
               <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-ink text-gold-2"><PinIcon className="size-5" /></span>
               <div>
-                <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-steel">Mailing address</div>
+                <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-steel">Address</div>
                 <div className="mt-1 text-[16px] font-semibold">{BUSINESS.name}<br />{ADDRESS_LINE}</div>
                 <div className="mt-1 text-[13.5px] text-steel">All orders ship by freight; we don&apos;t offer counter pickup.</div>
+                <div className="mt-1 text-[13.5px] text-steel">Our call and text numbers have a 904 area code. Both belong to {BUSINESS.name}.</div>
               </div>
             </div>
             <iframe title={`Map: ${ADDRESS_LINE}`} className="h-72 w-full rounded-2xl border border-line" loading="lazy" src={`https://www.google.com/maps?q=${encodeURIComponent(ADDRESS_LINE)}&output=embed`} />

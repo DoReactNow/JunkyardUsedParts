@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
 import { KINDS, catalogPath, fitTitle, fromText, modelsFor, type Kind } from "@/lib/catalog";
 import { codeAbout, codeName, codePath, codeType, codesFor, listingsForCode, vehiclesWithCode } from "@/lib/codes";
-import { money, partUrl } from "@/lib/inventory";
+import { listingName, money, partUrl } from "@/lib/inventory";
 import { AssuranceStrip } from "./assurance";
 import { ChatIcon } from "./icons";
 import { PartCard } from "./part-card";
@@ -36,7 +36,7 @@ export async function CodePage({ kind, code: raw }: { kind: Kind; code: string }
   const k = KINDS[kind];
   const engine = kind === "used-engines";
   const name = label(kind, f.code, f.size);
-  const listings = await listingsForCode(kind, f.code);
+  const listings = await listingsForCode(f);
   const vehicles = vehiclesWithCode(kind, f.code);
   // Link a vehicle only when its catalog page exists (it has listings); otherwise plain text.
   const pages = new Set(
@@ -57,7 +57,7 @@ export async function CodePage({ kind, code: raw }: { kind: Kind; code: string }
     {
       "@context": "https://schema.org",
       "@type": "ItemList",
-      itemListElement: listings.slice(0, 24).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl()}${partUrl(p)}`, name: p.title })),
+      itemListElement: listings.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl()}${partUrl(p)}`, name: listingName(p) })),
     },
   ];
 
@@ -83,7 +83,7 @@ export async function CodePage({ kind, code: raw }: { kind: Kind; code: string }
         <section className="mt-10">
           <h2 className="font-serif text-[2rem] leading-none">{name} {k.plural.toLowerCase()} listed now</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {listings.slice(0, 24).map((p) => <PartCard key={p.id} part={p} />)}
+            {listings.map((p) => <PartCard key={p.id} part={p} />)}
           </div>
         </section>
 

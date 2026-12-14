@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic"; // reads the database; nothing to preren
 
 const PROCESS = [
   { t: "VIN verification", d: "Your VIN is checked against the unit's engine code, drivetrain and options before we confirm the order." },
-  { t: "Final inspection", d: "The unit is checked for compression or shift quality, leaks, cracks and missing parts." },
+  { t: "Final inspection", d: "Engines are tested for compression and transmissions for shift quality. Both are checked for leaks, cracks and missing parts." },
   { t: "Clean & photograph", d: "We wash it down and photograph the exact unit. Ask and we text you the photos before it ships." },
   { t: "Palletize & strap", d: "Strapped and wrapped on a pallet so it arrives the way it left." },
   { t: "Ship & track", d: `Freight to your repair shop is free. Tracking is texted to you, usually ${BUSINESS.deliveryDays} door to door.` },
@@ -25,7 +25,7 @@ const FAQ = [
   { q: "How do I know the part fits my vehicle?", a: "Send us your VIN when you order (or before, by text). We check it against the unit's engine code, drivetrain and options before anything ships. If it doesn't match, we don't ship it." },
   { q: "What warranty comes with a used engine or transmission?", a: `Every used unit carries a ${BUSINESS.warrantyAdj} parts warranty, in writing. If it's defective, we replace it or refund you. See the warranty page for the details.` },
   { q: "Is shipping really free?", a: `Yes, to a repair shop or business address in the ${BUSINESS.freeDeliveryArea}. Home delivery and Alaska or Hawaii are quoted by text before anything ships.` },
-  { q: "Why do some parts have several prices?", a: "Each price is a real unit with its own donor mileage. Lower mileage costs a little more. Pick the one that suits your budget; every option has the same warranty and free shop shipping." },
+  { q: "Why do some parts have several prices?", a: "Each price is a unit with its own donor mileage, from our yard or our supplier network. Lower mileage costs a little more. Pick the one that suits your budget; every option has the same warranty and free shop shipping." },
   { q: "Can I see the actual part before it ships?", a: "Yes. Ask by text and we send photos of the exact unit on the pallet before it ships." },
   { q: "How fast will it arrive?", a: `Most orders leave within 1–3 business days and arrive in ${BUSINESS.deliveryDays} by freight. You get the tracking number by text.` },
 ];
@@ -55,7 +55,7 @@ export default async function Home() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-10 md:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:pb-20 lg:pt-16">
           <div className="min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.08em] text-white/80 sm:text-[12px] sm:tracking-[0.18em]">
-              <span className="live-dot size-2 rounded-full bg-[#3ecf7a]" /> Live inventory · {fmt(total)} units listed
+              <span className="live-dot size-2 rounded-full bg-[#3ecf7a]" /> Live inventory · {fmt(total)} listings
             </div>
             <h1 className="headline mt-5 text-[3rem] leading-[0.95] sm:text-[4.2rem] lg:text-[4.9rem]">
               Used Engines &amp; Transmissions, <span className="text-gold-grad">Matched to Your VIN</span>
@@ -151,7 +151,7 @@ export default async function Home() {
             <div className="max-w-3xl">
               <div className="eyebrow">Popular engine families</div>
               <h2 className="headline mt-2 text-[2.4rem] leading-[1] sm:text-[3rem]">The Engines Customers Ask for Most</h2>
-              <p className="mt-3 text-[16px] text-steel">Live counts from our inventory. Tap a family to see every unit with its mileage and price.</p>
+              <p className="mt-3 text-[16px] text-steel">Live counts from our inventory. Tap a family to compare units by mileage and price.</p>
             </div>
           </Reveal>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -279,7 +279,7 @@ export default async function Home() {
           <Reveal>
             <div>
               <div className="eyebrow">What happens after you order</div>
-              <h2 className="headline mt-2 text-[2.4rem] leading-[1] sm:text-[3rem]">From Our Yard to Your Shop in 5 Steps</h2>
+              <h2 className="headline mt-2 text-[2.4rem] leading-[1] sm:text-[3rem]">From Donor Vehicle to Your Shop in 5 Steps</h2>
               <p className="mt-4 text-[16px] leading-relaxed text-steel">
                 One person handles your order from start to finish and texts you at every step. Questions? Call {BUSINESS.phoneDisplay} or text {BUSINESS.smsDisplay}.
               </p>

@@ -5,6 +5,7 @@
 // (uploaded in /admin or imported) are included. /merchant-feed.xml?photos=example also includes
 // listings that only have example photos of the same part (labelled "example photo" on the site).
 // Shipping, the return policy and tax are set in the Merchant Center account, not here.
+import type { Part } from "@prisma/client";
 import { partImages } from "@/components/part-card";
 import { BUSINESS, siteUrl } from "@/lib/business";
 import { db } from "@/lib/db";
@@ -12,6 +13,8 @@ import { partUrl, warrantyAdj } from "@/lib/inventory";
 import { normalizeModel } from "@/lib/models";
 
 export const dynamic = "force-dynamic";
+
+const BATCH = 1000;
 
 const CATEGORY: Record<string, string> = {
   Engine: "Vehicles & Parts > Vehicle Parts & Accessories > Motor Vehicle Parts > Motor Vehicle Engine Parts",
@@ -25,8 +28,9 @@ const abs = (u: string, base: string) => (u.startsWith("http") ? u : `${base}${u
 export async function GET(req: Request) {
   const withExamples = new URL(req.url).searchParams.get("photos") === "example";
   const base = siteUrl();
-  const parts = await db.part.findMany({ where: { status: "available", price: { gt: 0 } }, orderBy: { updatedAt: "desc" } });
+  const where = { status: "available", price: { gt: 0 }, ...(withExamples ? {} : { OR: [{ imageUrl: { not: null } }, { photos: { isEmpty: false } }] }) };
 
+  const itemsOf = (parts: Part[]) => {
   const items: string[] = [];
   for (const p of parts) {
     const img = partImages(p);
@@ -60,16 +64,33 @@ ${CATEGORY[p.partType] ? `<g:google_product_category>${esc(CATEGORY[p.partType])
 <g:custom_label_1>${img.kind === "own" ? "own photos" : "example photos"}</g:custom_label_1>
 </item>`);
   }
+  return items.join("\n");
+  };
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  const head = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
 <channel>
 <title>${esc(BUSINESS.name)}</title>
 <link>${base}</link>
 <description>Used engines and transmissions from ${esc(BUSINESS.name)}</description>
-${items.join("\n")}
-</channel>
-</rss>
 `;
-  return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+
+  // Streamed in batches: the whole catalog in memory at once is more than the container has.
+  let cursor: string | undefined;
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start: (c) => c.enqueue(encoder.encode(head)),
+    async pull(c) {
+      const parts = await db.part.findMany({ where, orderBy: { id: "asc" }, take: BATCH, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}) });
+      const xml = itemsOf(parts);
+      if (xml) c.enqueue(encoder.encode(`${xml}\n`));
+      if (parts.length < BATCH) {
+        c.enqueue(encoder.encode("</channel>\n</rss>\n"));
+        return c.close();
+      }
+      cursor = parts[parts.length - 1].id;
+      if (!xml) return this.pull!(c); // nothing to send from this batch: go straight to the next
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }

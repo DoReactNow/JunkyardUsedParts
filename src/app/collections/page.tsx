@@ -31,7 +31,7 @@ export default async function CollectionsIndex() {
   );
   return (
     <PageShell>
-      <PageHero crumbs={[{ name: "Home", href: "/" }, { name: "Collections", href: "#" }]} eyebrow="Shop the whole yard" title="All Collections">
+      <PageHero crumbs={[{ name: "Home", href: "/" }, { name: "Collections", href: "#" }]} eyebrow="Shop the whole catalog" title="All Collections">
         Every engine and transmission we list, grouped by make, engine family and transmission code.
       </PageHero>
       <div className="mx-auto max-w-7xl px-4 pb-20 md:px-6">

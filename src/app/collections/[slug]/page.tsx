@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { money } from "@/lib/inventory";
+import { listPricedFirst, listingName, money } from "@/lib/inventory";
 import { BUSINESS, siteUrl, smsWithBody } from "@/lib/business";
 import { collectionFacets, collectionNoun, collectionRedirects, getCollection } from "@/lib/collections";
 import { statsFor } from "@/lib/catalog";
@@ -60,7 +60,7 @@ export default async function CollectionPage({ params, searchParams }: { params:
   const filtered = Boolean(year || sp.make);
   const [facets, parts, filteredTotal, stats] = await Promise.all([
     collectionFacets(c),
-    db.part.findMany({ where, orderBy: SORTS[sort].orderBy, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+    listPricedFirst({ where, orderBy: SORTS[sort].orderBy, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
     filtered ? db.part.count({ where }) : Promise.resolve(null),
     statsFor(`collection-stats:${slug}`, c.where),
   ]);
@@ -94,7 +94,7 @@ export default async function CollectionPage({ params, searchParams }: { params:
       "@type": "ItemList",
       name: c.title,
       numberOfItems: total,
-      itemListElement: parts.map((p, i) => ({ "@type": "ListItem", position: (page - 1) * PER_PAGE + i + 1, url: `${base}/parts/${p.slug}`, name: p.title })),
+      itemListElement: parts.map((p, i) => ({ "@type": "ListItem", position: (page - 1) * PER_PAGE + i + 1, url: `${base}/parts/${p.slug}`, name: listingName(p) })),
     },
   ];
 

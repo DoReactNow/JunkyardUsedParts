@@ -51,7 +51,7 @@ export default function ShippingReturnsPage() {
             </div>
             <div className="prose-jg mt-8">
               <h3>How it ships</h3>
-              <p>Engines and transmissions travel by freight truck, strapped and wrapped on a pallet. Once your order leaves us, we text you the carrier and tracking number.</p>
+              <p>Engines and transmissions travel by freight truck, strapped and wrapped on a pallet, and the shipment is insured. Once your order leaves us, we text you the carrier and tracking number.</p>
               <h3>How long it takes</h3>
               <p>Most orders are delivered {BUSINESS.deliveryDays} after you order. Remote areas can take a little longer. We ship every order; there&apos;s no local pickup.</p>
               <h3>Home delivery</h3>
