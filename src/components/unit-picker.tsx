@@ -31,7 +31,7 @@ export function UnitPicker({
   const buy = useRef<HTMLDivElement>(null);
   const unit = options.find((o) => o.tier === tier) ?? options[0];
   const miles = unit.miles ? `${unit.miles.toLocaleString()} miles` : "Mileage on request";
-  const sms = `Hi, I'm interested in the ${name}${spec ? `, ${spec}` : ""}, ${miles} at ${usd(unit.price)} (ref ${unitRef}), ${dest === "home" ? "home delivery to ZIP:" : "delivery to my repair shop."} My VIN is: `;
+  const sms = `Hi, I'm interested in Stock No. ${unitRef}: ${name}${spec ? `, ${spec}` : ""}, ${miles} at ${usd(unit.price)}, ${dest === "home" ? "home delivery to ZIP:" : "delivery to my repair shop."} My VIN is: `;
 
   const checkoutParams = new URLSearchParams({
     ...checkout,
@@ -60,7 +60,7 @@ export function UnitPicker({
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[13px] font-bold uppercase tracking-[0.14em]">{options.length > 1 ? "Choose mileage & price" : "Mileage & price"}</h2>
-        <span className="text-[12.5px] text-steel">Ref <b className="font-semibold text-ink">{unitRef}</b></span>
+        <span className="text-[12.5px] text-steel">Stock No. <b className="font-semibold text-ink">{unitRef}</b></span>
       </div>
       <p className="mt-1.5 text-[12.5px] leading-snug text-steel">
         {options.length > 1 ? "Options available through our supplier network. " : ""}We confirm the exact unit against your VIN and text you photos of it before it ships.
@@ -155,7 +155,7 @@ export function UnitPicker({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6">
           <div className="min-w-0">
             <div className="truncate text-[14px] font-semibold">{name}</div>
-            <div className="truncate text-[12.5px] text-white/60">{miles} · {BUSINESS.warrantyAdj} warranty</div>
+            <div className="truncate text-[12.5px] text-white/60">Stock No. {unitRef} · {miles} · {BUSINESS.warrantyAdj} warranty</div>
           </div>
           <Link
             href={buyHref}

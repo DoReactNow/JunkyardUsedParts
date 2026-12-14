@@ -15,7 +15,7 @@ export const metadata = { title: "Inventory", robots: { index: false } };
 export default async function PartsAdmin({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   await requireAdmin();
   const { q = "", status = "available" } = await searchParams;
-  // A reference number ("JU-1A2B3C", "jg1001", "JU-1A2B3C-2") finds that part in any status.
+  // A Stock No. ("JU-1A2B3C", "jg1001", "JU-1A2B3C-2") finds that part in any status.
   const isRef = looksLikeRef(q);
   const words = isRef ? [normalizeRef(q).replace(/^(JU-[0-9A-Z]{3,8})-[0-9]$/, "$1")] : q.trim().split(/\s+/).filter(Boolean);
   const [parts, found] = await Promise.all([
@@ -80,7 +80,7 @@ export default async function PartsAdmin({ searchParams }: { searchParams: Promi
           <table className="w-full text-sm">
             <thead className="bg-paper text-left text-xs uppercase text-steel">
               <tr>
-                <th className="px-3 py-2">Stock</th>
+                <th className="px-3 py-2">Stock No.</th>
                 <th className="px-3 py-2">Part</th>
                 <th className="px-3 py-2">Miles</th>
                 <th className="px-3 py-2">Price</th>
@@ -126,20 +126,20 @@ const fmtDate = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_
 const priceList = (ps: { label: string; price: number; miles: number }[]) =>
   ps.length ? ps.map((p) => `${money(p.price)}${p.miles ? ` (${Math.round(p.miles / 1000)}K mi)` : ""}`).join(" · ") : "No price shown (quote by text)";
 
-/** What a reference number shows now, and every set of prices it has shown a customer. */
+/** What a Stock No. shows now, and every set of prices it has shown a customer. */
 function RefPanel({ ref_, found, now }: { ref_: string; found: Found; now: Prices }) {
   if (!found)
     return (
       <div className="mt-6 rounded-lg border border-line bg-white p-4 text-sm">
         No part or page has shown <b className="font-mono">{ref_}</b>. Prices shown are recorded from Nov 17, 2026 on, so an older
-        reference may not be here.
+        Stock No. may not be here.
       </div>
     );
   return (
     <div className="mt-6 rounded-lg border border-gold/50 bg-white p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">
-          Ref <span className="font-mono">{found.ref}</span>
+          Stock No. <span className="font-mono">{found.ref}</span>
           {found.part && <span className="ml-2 text-xs font-normal text-steel">listing · {found.part.status}</span>}
           {!found.part && <span className="ml-2 text-xs font-normal text-steel">priced options page</span>}
         </h2>

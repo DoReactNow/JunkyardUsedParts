@@ -60,7 +60,7 @@ export function DeliveryChoices() {
 const BUY_STEPS = [
   { i: <SearchIcon className="size-5" />, t: "Find your exact spec", d: "Pick your vehicle and spec. Every unit lists its donor mileage, price and warranty up front." },
   { i: <CheckIcon className="size-5" />, t: "Check the fit for free", d: "Run your VIN through the check on any product page; we confirm it again before shipping." },
-  { i: <CameraIcon className="size-5" />, t: "See real photos", d: "Send us the stock number and we'll text pictures of that exact unit." },
+  { i: <CameraIcon className="size-5" />, t: "See real photos", d: "Send us the Stock No. and we'll text pictures of that exact unit." },
   { i: <TruckIcon className="size-5" />, t: "Pick where it goes", d: `Free freight to a repair shop, or home delivery by quote. Most orders arrive in ${BUSINESS.deliveryDays}.` },
 ];
 

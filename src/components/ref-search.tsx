@@ -13,14 +13,14 @@ export function RefSearch({ defaultValue = "" }: { defaultValue?: string }) {
           autoComplete="off"
           spellCheck={false}
           className="field font-mono uppercase placeholder:font-sans placeholder:normal-case"
-          placeholder="Reference number, e.g. JU-1A2B3C"
-          aria-label="Reference number"
+          placeholder="Stock No., e.g. JU-1A2B3C"
+          aria-label="Stock No."
         />
         <button className="btn-gold shrink-0">
           <SearchIcon /> Find part
         </button>
       </form>
-      <p className="mt-1.5 text-xs text-steel">The reference number is on every part page, next to &ldquo;Ref&rdquo;.</p>
+      <p className="mt-1.5 text-xs text-steel">The Stock No. is on every listing, under the title.</p>
     </div>
   );
 }

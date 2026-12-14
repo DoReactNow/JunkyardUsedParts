@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formatPhone } from "@/lib/phone";
 import { STATUS_STYLE, usd } from "@/lib/admin-ui";
 import { LEAD_STATUSES, RANGES, VIEWS, isRange, isView, rangeStart, sourceOf, staffNames, vehicleOf, viewWhere } from "@/lib/leads";
+import { normalizeRef } from "@/lib/refs";
 import { AdminNav } from "../admin-nav";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Se
     and.push({
       OR: [
         { ref: { contains: q.toUpperCase().replace(/\s+/g, "") } },
+        { stockNo: { contains: normalizeRef(q).toUpperCase() } },
         { vin: { contains: q.toUpperCase() } },
         { name: { contains: q, mode: i } },
         ...(digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
@@ -97,7 +99,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Se
           </div>
           <form className="flex gap-2" action="/admin/leads">
             {Object.entries(sp).filter(([k, v]) => k !== "q" && v).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-            <input name="q" defaultValue={sp.q} placeholder="Ref, VIN, name, phone, vehicle" className="field !w-72 !py-2" />
+            <input name="q" defaultValue={sp.q} placeholder="Stock No., lead ref, VIN, name, phone, vehicle" className="field !w-72 !py-2" />
             <button className="btn-dark !py-2">Search</button>
           </form>
         </div>
@@ -134,10 +136,10 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Se
         </div>
 
         <div className="mt-5 overflow-x-auto rounded-lg border border-line bg-white">
-          <table className="w-full min-w-[1080px] text-left text-sm">
+          <table className="w-full min-w-[1180px] text-left text-sm">
             <thead className="border-b border-line bg-paper text-xs uppercase tracking-wider text-steel">
               <tr>
-                <th className="px-4 py-3">Ref</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Vehicle / part</th><th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Lead ref</th><th className="px-4 py-3">Stock No.</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Vehicle / part</th><th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Assigned</th><th className="px-4 py-3">Follow-up</th><th className="px-4 py-3">Last message</th><th className="px-4 py-3">Source</th><th className="px-4 py-3">Received</th>
               </tr>
             </thead>
@@ -148,6 +150,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Se
                 return (
                   <tr key={l.id} className="hover:bg-paper">
                     <td className="whitespace-nowrap px-4 py-3"><Link href={`/admin/leads/${l.id}`} className="font-mono font-semibold text-gold-dark hover:underline">{l.ref}</Link></td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{l.stockNo ? <a href={`/ref?q=${encodeURIComponent(l.stockNo)}`} target="_blank" className="hover:underline">{l.stockNo}</a> : <span className="text-steel">—</span>}</td>
                     <td className="px-4 py-3">
                       <Link href={`/admin/leads/${l.id}`} className="font-medium hover:underline">{l.name || "—"}</Link>
                       <span className="block text-xs text-steel">{formatPhone(l.phone)}{l.smsConsent ? " · SMS ok" : ""}</span>
@@ -173,7 +176,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Se
                   </tr>
                 );
               })}
-              {!leads.length && <tr><td colSpan={9} className="px-4 py-16 text-center text-steel">No leads match these filters.</td></tr>}
+              {!leads.length && <tr><td colSpan={10} className="px-4 py-16 text-center text-steel">No leads match these filters.</td></tr>}
             </tbody>
           </table>
         </div>

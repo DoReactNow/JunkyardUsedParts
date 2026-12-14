@@ -125,7 +125,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
 
   const unit = partData?.units[Math.max(0, Math.min(partData.units.length - 1, initialTier || 0))];
   return (
-    <PageShell>
+    <PageShell stockNo={partData?.sku}>
       <TrackData type="checkout_start" unitRef={partData?.sku} meta={partData ? { title: partData.title, ...(unit ? { price: unit.price } : {}) } : {}} />
       <div className="border-b border-line bg-white">
         <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 lg:py-10">

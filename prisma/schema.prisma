@@ -71,6 +71,7 @@ model Lead {
   vin            String?
   vehicle        String? // decoded or typed vehicle description
   partType       String?
+  stockNo        String? // Stock No. of the listing the customer was viewing or texted about
   notes          String?
   contactPrefs   String        @default("text")
   smsConsent     Boolean       @default(false)
@@ -99,6 +100,7 @@ model Lead {
   @@index([assignedTo])
   @@index([followUpAt])
   @@index([conversationId])
+  @@index([stockNo])
 }
 
 // One text-message thread per customer phone number.

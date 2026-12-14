@@ -60,6 +60,7 @@ export function PartCard({ part }: { part: Part }) {
           {displacement(part.spec) && <span className="font-semibold text-steel"> · {displacement(part.spec)}</span>}
         </h3>
         {part.spec && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-steel">{part.spec}</p>}
+        {part.stockNo && <p className="mb-3.5 mt-1.5 text-[12.5px] text-steel">Stock No. <b className="font-semibold text-ink">{part.stockNo}</b></p>}
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5 mt-4">
           <div>
             {part.price > 0 ? (

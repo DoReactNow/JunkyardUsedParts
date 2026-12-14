@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { listedOptions, unitOptions, unitRef } from "@/lib/unit-options";
 import { siteUrl, BUSINESS } from "@/lib/business";
 import { cleanSource, gclidOf, newLeadRef } from "@/lib/leads";
-import { queueConnectEvent } from "@/lib/connect";
+import { queueConnectEvent, withStockNo } from "@/lib/connect";
 
 export async function POST(req: Request) {
   try {
@@ -194,12 +194,13 @@ export async function POST(req: Request) {
           vin: vinNumber || null,
           vehicle: `${year} ${makeModel}`.trim(),
           partType: productType || null,
-          notes: `ONLINE ORDER ${orderNumber} - ${priceByAgent}. Card: ${cardName} (***${cardNumber.slice(-4)}). Delivery: ${order.addressType} to ${order.city}, ${order.state} ${order.zip}.`,
+          stockNo: sku || null,
+          notes: `ONLINE ORDER ${orderNumber} - ${sku ? `Stock No. ${sku} - ` : ""}${priceByAgent}. Card: ${cardName} (***${cardNumber.slice(-4)}). Delivery: ${order.addressType} to ${order.city}, ${order.state} ${order.zip}.`,
           status: "new",
         },
       });
       // Connect gets the customer's own note only, never the card details kept in Lead.notes above.
-      await queueConnectEvent("lead.created", lead.id, { intake: { kind: "checkout", message: message || null, city: city || null, state: state || null, zip: zip || null } });
+      await queueConnectEvent("lead.created", lead.id, { intake: { kind: "checkout", message: withStockNo(sku, message), city: city || null, state: state || null, zip: zip || null } });
     } catch (e) {
       console.warn("Could not save lead record to database (continuing with email):", e);
     }

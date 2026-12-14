@@ -16,7 +16,7 @@ const RATES: [string, string, string][] = [
 ];
 
 const CLAIM = [
-  ["Contact us", `Text ${BUSINESS.smsDisplay} or email ${BUSINESS.email} within ${BUSINESS.replacementDays} days of delivery. Include your stock number (JU-…) and what's wrong.`],
+  ["Contact us", `Text ${BUSINESS.smsDisplay} or email ${BUSINESS.email} within ${BUSINESS.replacementDays} days of delivery. Include your Stock No. (JU-…) and what's wrong.`],
   ["We review it", "A specialist checks the details, usually within one business day, and may ask your mechanic a few questions."],
   ["We collect it", "For an approved claim we book the freight pickup and pay for it. Please don't ship anything back on your own."],
   ["You get a replacement", "A matching unit ships to you at our cost. If we can't supply one, we refund the price of the part."],

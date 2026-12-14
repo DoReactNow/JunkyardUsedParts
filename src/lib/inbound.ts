@@ -7,7 +7,7 @@ import { formatPhone, normalizePhone } from "./phone";
 import { rcInboundSince, ringCentralConfigured } from "./ringcentral";
 import { stopFollowups } from "./followups";
 import { newLeadRef } from "./leads";
-import { mentionsWebsite, needsInboundLead } from "./inbound-rules";
+import { mentionsWebsite, needsInboundLead, stockNosIn } from "./inbound-rules";
 import { queueConnectEvent } from "./connect";
 
 // Carrier keywords (same list RingCentral uses)
@@ -86,7 +86,7 @@ export async function recordInbound(from: string, body: string, providerId: stri
 }
 
 /**
- * A text sent from the website (it carries the "Hi Junkyard Used Parts, " greeting or a JU- reference) becomes a lead,
+ * A text sent from the website (it carries the "Hi Junkyard Used Parts, " greeting or a JU- Stock No.) becomes a lead,
  * so it reaches Connect, gets assigned and the reply timer starts. Texts typed straight to the number never do. Not when the conversation already has an open lead (the text is part of that lead),
  * or a lead was won in the last 7 days (post-sale chatter). An old lost/won lead texting again = new lead.
  * Returns the new lead id, or null.
@@ -96,6 +96,8 @@ export async function ensureInboundLead(convo: { id: string; phone: string; name
   if (!mentionsWebsite(body)) return null; // only texts sent from the website become leads
   if (!needsInboundLead(leads)) return null;
 
+  const stockNo = stockNosIn(body)[0] ?? null;
+  const part = stockNo ? await db.part.findUnique({ where: { stockNo }, select: { partType: true } }) : null;
   const lead = await db.lead.create({
     data: {
       ref: await newLeadRef(),
@@ -103,7 +105,8 @@ export async function ensureInboundLead(convo: { id: string; phone: string; name
       phone: convo.phone,
       vin: convo.vin,
       vehicle: convo.vehicle,
-      partType: convo.partType ?? null,
+      partType: convo.partType ?? part?.partType ?? null,
+      stockNo,
       notes: body.slice(0, 2000),
       contactPrefs: "text",
       smsConsent: false, // texting us isn't marketing consent
@@ -120,7 +123,9 @@ export async function ensureInboundLead(convo: { id: string; phone: string; name
 /** Draft a reply and alert staff for a text recordInbound just stored. */
 export async function afterInbound(conversationId: string, from: string, text: string) {
   await refreshDraft(conversationId).catch((e) => console.error("draft failed", e));
-  await alertStaff(`Text from ${formatPhone(from)}: "${text.slice(0, 80)}" ${siteUrl()}/admin/inbox?c=${conversationId}`);
+  // Named up front: the quoted text below is cut short.
+  const stockNos = stockNosIn(text);
+  await alertStaff(`Text from ${formatPhone(from)}${stockNos.length ? ` about Stock No. ${stockNos.slice(0, 3).join(", ")}` : ""}: "${text.slice(0, 80)}" ${siteUrl()}/admin/inbox?c=${conversationId}`);
 }
 
 const KEYWORD = /^\s*(stop|stopall|unsubscribe|cancel|end|quit|start|unstop|subscribe|resume|continue|help|info)\s*[.!?]?\s*$/i;

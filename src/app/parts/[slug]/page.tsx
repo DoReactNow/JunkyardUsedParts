@@ -205,7 +205,7 @@ export default async function PartPage({ params }: { params: Params }) {
   const jsonLd = productJsonLd(part, sold);
 
   return (
-    <PageShell>
+    <PageShell stockNo={part.stockNo || undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <TrackData type="part_view" unitRef={part.stockNo || part.slug} meta={{ title: part.title, ...(options?.[0] ? { price: options[0].price } : {}) }} />
       <ProductView
@@ -221,7 +221,6 @@ export default async function PartPage({ params }: { params: Params }) {
         condition={part.condition}
         description={part.description}
         specs={(part.specs ?? {}) as Record<string, string>}
-        stockNo={part.stockNo || undefined}
         productSlug={part.slug}
         notice={sold ? "This unit has sold. We can usually source another one, so send us your VIN." : undefined}
         proof={sales ? <SoldShowcase summary={sales} /> : undefined}

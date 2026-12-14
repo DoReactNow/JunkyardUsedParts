@@ -5,7 +5,7 @@ import { VinCheck } from "./vin-check";
 import { VehicleFields } from "./vehicle-fields";
 import { RefSearch } from "./ref-search";
 
-/** The docked search bar under the home-page hero: by vehicle, by VIN, or by a part's reference number. */
+/** The docked search bar under the home-page hero: by vehicle, by VIN, or by a part's Stock No.. */
 export function HeroSearch() {
   const [mode, setMode] = useState<"vehicle" | "vin" | "ref">("vehicle");
 
@@ -20,7 +20,7 @@ export function HeroSearch() {
               onClick={() => setMode(m)}
               className={`rounded-full px-4 py-2 text-[13.5px] font-semibold transition ${mode === m ? "bg-ink text-white" : "text-ink/60 hover:text-ink"}`}
             >
-              {m === "vehicle" ? "Search by vehicle" : m === "vin" ? "Search by VIN" : "Search by ref #"}
+              {m === "vehicle" ? "Search by vehicle" : m === "vin" ? "Search by VIN" : "Search by Stock No."}
             </button>
           ))}
           <span className="ml-auto hidden text-[13px] text-steel md:block">Every make and model · matched to your VIN before it ships</span>

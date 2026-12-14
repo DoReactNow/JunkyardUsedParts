@@ -271,7 +271,7 @@ export function CheckoutForm({
             <div className="min-w-0">
               <p className="font-semibold text-ink leading-snug">{part.title}</p>
               <p className="text-sm text-steel mt-0.5">{part.option}</p>
-              <p className="mt-1 text-xs font-mono font-medium text-steel">SKU: {part.sku}</p>
+              <p className="mt-1 text-xs font-mono font-medium text-steel">Stock No. {part.sku}</p>
             </div>
           </div>
 

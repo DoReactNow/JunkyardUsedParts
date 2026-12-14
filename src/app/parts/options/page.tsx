@@ -50,7 +50,7 @@ export default async function OptionsPage({ searchParams }: { searchParams: SP }
   recordRefView(ref, specHref(spec), `${year} ${make} ${model} Used ${type}, ${spec}`, options);
 
   return (
-    <PageShell>
+    <PageShell stockNo={ref}>
       <TrackData type="part_view" unitRef={ref} meta={{ title: `${year} ${make} ${model} ${type}, ${spec}`, ...(options?.[0] ? { price: options[0].price } : {}) }} />
       <ProductView
         {...vehicle}

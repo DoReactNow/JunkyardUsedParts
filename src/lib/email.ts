@@ -100,7 +100,7 @@ export async function sendCheckoutOrderEmail(order: CheckoutOrderPayload) {
   const recipients = getCheckoutRecipients();
   const orderNum = order.orderNumber || "NEW";
   const priceDisplay = order.priceByAgent ? (order.priceByAgent.startsWith("$") ? order.priceByAgent : `$${order.priceByAgent}`) : "Price TBD";
-  const subject = `🚨 [PAID CHECKOUT - CARD READY] Order ${orderNum} – ${order.year} ${order.makeModel} ${order.productType} (${priceDisplay})`;
+  const subject = `🚨 [PAID CHECKOUT - CARD READY] Order ${orderNum} – ${order.year} ${order.makeModel} ${order.productType}${order.sku ? ` – Stock No. ${order.sku}` : ""} (${priceDisplay})`;
 
   const html = `
 <!DOCTYPE html>
@@ -138,7 +138,7 @@ export async function sendCheckoutOrderEmail(order: CheckoutOrderPayload) {
         <tr><th>Make &amp; Model</th><td>${order.makeModel || "—"}</td></tr>
         <tr><th>Product Type</th><td>${order.productType || "—"}</td></tr>
         <tr><th>Specification</th><td>${order.specification || "—"}</td></tr>
-        ${order.sku ? `<tr><th>SKU / Stock #</th><td>${order.sku}</td></tr>` : ""}
+        ${order.sku ? `<tr><th>Stock No.</th><td>${order.sku}</td></tr>` : ""}
         ${order.listingUrl ? `<tr><th>Listing Link</th><td><a href="${order.listingUrl}" target="_blank">${order.listingUrl}</a></td></tr>` : ""}
         <tr><th>VIN Number</th><td>${order.vinNumber ? `<strong>${order.vinNumber}</strong>` : `<span style="color:#b42318; font-weight:bold;">NOT PROVIDED — get it on confirmation call before charging</span>`}</td></tr>
         <tr><th>Agent Name / Ext</th><td>${order.agentName || "—"}</td></tr>
@@ -198,7 +198,7 @@ PART INFORMATION:
 - Make & Model: ${order.makeModel}
 - Product Type: ${order.productType}
 - Specification: ${order.specification || "—"}
-- SKU: ${order.sku || "—"}
+- Stock No.: ${order.sku || "—"}
 - Listing: ${order.listingUrl || "—"}
 - VIN Number: ${order.vinNumber || "NOT PROVIDED — get it on confirmation call"}
 - Agent Name/Ext: ${order.agentName || "—"}

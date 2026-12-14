@@ -53,9 +53,10 @@ export function QuoteStepper({ title, unitRef, partSlug, partType }: { title: st
           email: email || undefined,
           vinOrVehicle: vin.trim() || undefined,
           partType,
-          notes: `Firm delivered price requested for ${title} (ref ${unitRef}). Preferred contact: ${pref}.`,
+          notes: `Firm delivered price requested for ${title} (Stock No. ${unitRef}). Preferred contact: ${pref}.`,
           smsConsent: true,
           partSlug,
+          stockNo: unitRef,
           sourcePage: window.location.pathname,
           gclid: params.get("gclid") || undefined,
           source: readAttribution("part-page:quote-stepper"),
@@ -97,7 +98,7 @@ export function QuoteStepper({ title, unitRef, partSlug, partType }: { title: st
         </div>
         {dots}
       </div>
-      <p className="mt-1.5 text-[12.5px] text-steel">{title} · Ref {unitRef}</p>
+      <p className="mt-1.5 text-[12.5px] text-steel">{title} · Stock No. {unitRef}</p>
 
       {step === 1 && (
         <form onSubmit={next} className="mt-4">
@@ -155,7 +156,7 @@ export function QuoteStepper({ title, unitRef, partSlug, partType }: { title: st
         </form>
       )}
 
-      <a href={smsWithBody(`Hi, I'd like a firm delivered price for ${title} (ref ${unitRef}). My VIN is: `)} className="mt-3 flex items-center justify-center gap-2 text-[13px] font-semibold text-steel hover:text-ink">
+      <a href={smsWithBody(`Hi, I'd like a firm delivered price for Stock No. ${unitRef}: ${title}. My VIN is: `)} className="mt-3 flex items-center justify-center gap-2 text-[13px] font-semibold text-steel hover:text-ink">
         <ChatIcon className="size-3.5 text-gold-dark" /> Faster: text {BUSINESS.smsDisplay}
       </a>
     </div>

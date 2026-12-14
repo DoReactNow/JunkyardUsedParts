@@ -67,6 +67,12 @@ export function stripCardData(text: string | null | undefined): string | null {
   return out ? out.slice(0, 2000) : null;
 }
 
+/** The intake message for Connect, led by the Stock No. (the contract has no field of its own for it). */
+export function withStockNo(stockNo: string | null | undefined, message: string | null | undefined) {
+  if (!stockNo || message?.includes(stockNo)) return message || null;
+  return `Stock No. ${stockNo}${message ? `. ${message}` : ""}`;
+}
+
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 const placementOf = (source: Prisma.JsonValue) =>
   source && typeof source === "object" && !Array.isArray(source) ? String((source as Record<string, unknown>).placement ?? "") : "";

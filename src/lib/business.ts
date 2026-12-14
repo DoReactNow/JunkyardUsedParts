@@ -51,6 +51,9 @@ export function smsWithBody(body: string) {
   return `sms:${BUSINESS.smsE164}?&body=${encodeURIComponent(withGreeting(body))}`;
 }
 
+/** "Text us" links on a listing: names the listing's Stock No. so we and the customer talk about the same unit. */
+export const smsForStock = (stockNo: string) => smsWithBody(`Hi, I'm interested in Stock No. ${stockNo}. My VIN is: `);
+
 /** Plain "Text us" links: still prefilled with the greeting, so the text counts as coming from the website. */
 export const SMS_HREF = smsWithBody("");
 

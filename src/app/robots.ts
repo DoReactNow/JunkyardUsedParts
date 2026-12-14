@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const ids = await sitemapsInUse();
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/checkout", "/search"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/checkout", "/search", "/get-a-quote?stock="] }],
     // The index first, then each file, so crawlers that ignore indexes still find every sitemap.
     sitemap: [`${siteUrl()}/sitemap.xml`, ...ids.map(({ id }) => `${siteUrl()}/sitemap/${id}.xml`)],
   };

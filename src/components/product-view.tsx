@@ -31,12 +31,11 @@ export type ProductViewProps = {
   more?: React.ReactNode; // other units for this vehicle
   proof?: React.ReactNode;
   specs?: Record<string, string>; // catalog spec sheet: Displacement, Drivetrain, Fuel...
-  stockNo?: string;
 };
 
 const INCLUDED: [string, string][] = [
   ["VIN fitment check", "We confirm your VIN against this unit before it leaves the yard"],
-  ["Photos on request", "Text the stock number and we send pictures of this exact unit"],
+  ["Photos on request", "Text the Stock No. and we send pictures of this exact unit"],
   [`${BUSINESS.warrantyAdj} parts warranty`, "Covers internal mechanical failure, with written terms"],
   [`${BUSINESS.replacementDays}-day problem cover`, "Approved claims get pickup and a replacement at our cost, or a refund"],
   ["Free freight to repair shops", `Anywhere in the ${BUSINESS.freeDeliveryArea}. Home delivery is quoted by text`],
@@ -55,14 +54,14 @@ const STEPS: [string, string][] = [
 function faqs(word: string): { q: string; a: string; href: string; link: string }[] {
   return [
     { q: `How do I know this ${word} fits?`, a: `Give us your VIN at checkout or text it to ${BUSINESS.smsDisplay}. We read the factory engine code, drivetrain and options from it and confirm the match before shipping. The free check on this page gives you a first answer right away.`, href: "/our-process", link: "How it works" },
-    { q: "Are the photos of this exact unit?", a: "The photo on this page is an example. Text us the stock number and we'll send pictures of the actual unit before you pay.", href: "/our-process", link: "How it works" },
+    { q: "Are the photos of this exact unit?", a: "The photo on this page is an example. Text us the Stock No. and we'll send pictures of the actual unit before you pay.", href: "/our-process", link: "How it works" },
     { q: "What does the warranty cover?", a: `For ${BUSINESS.warranty} from delivery, internal mechanical failures that stop the part working as designed. Labor, towing, fluids and external bolt-on parts are not covered.`, href: "/warranty", link: "Full warranty terms" },
     { q: "What do I need to do to keep the warranty?", a: "Use a professional installer, replace fluids and filters at installation, fix whatever caused the old unit to fail, keep your receipts, and ask us before anyone opens the part up.", href: "/warranty", link: "Warranty requirements" },
     { q: "What does shipping cost?", a: `Nothing to a repair shop in the ${BUSINESS.freeDeliveryArea}. Home delivery and Alaska or Hawaii are quoted by text before shipping. Most orders arrive in ${BUSINESS.deliveryDays}.`, href: "/shipping-returns", link: "Shipping policy" },
     { q: "What should I check on delivery?", a: "Inspect the pallet and part before the driver leaves, and write any damage on the receipt before you sign.", href: "/shipping-returns", link: "Delivery checklist" },
     { q: "What if the part is faulty?", a: `Tell us within ${BUSINESS.replacementDays} days of delivery. Once approved, we collect it and send a replacement at our cost, or refund you if none is available.`, href: "/warranty-claim", link: "Start a claim" },
     { q: "Can I return it if I don't need it anymore?", a: "No, sales are final unless the part has a covered problem. That's why we confirm the fit and offer photos before you buy.", href: "/shipping-returns", link: "Returns policy" },
-    { q: `What's attached to the ${word}?`, a: "That varies with the donor vehicle. Text us the stock number and we'll tell you exactly what's on this unit.", href: "/contact", link: "Contact us" },
+    { q: `What's attached to the ${word}?`, a: "That varies with the donor vehicle. Text us the Stock No. and we'll tell you exactly what's on this unit.", href: "/contact", link: "Contact us" },
   ];
 }
 
@@ -106,7 +105,7 @@ export function ProductView(p: ProductViewProps) {
   const delivery = deliveryWindow();
   const facts = specFacts(p.spec, p.partType);
   const mark = vinMark(p.spec);
-  const sms = `Hi, I need a used ${word} for a ${vehicle}${p.spec ? `, ${p.spec}` : ""} (ref ${p.unitRef}). My VIN is: `;
+  const sms = `Hi, I'm interested in Stock No. ${p.unitRef}: ${vehicle} used ${word}${p.spec ? `, ${p.spec}` : ""}. My VIN is: `;
   const label = p.images.kind === "example" ? "Example photo" : p.images.kind === "illustration" ? "Illustration" : undefined;
   const crumbs = kind
     ? [
@@ -144,11 +143,15 @@ export function ProductView(p: ProductViewProps) {
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
               <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2.5 py-1 font-semibold text-ok"><span className="live-dot size-1.5 rounded-full bg-ok" />{p.options && p.options.length > 1 ? `${p.options.length} mileage options` : "Available to order"}</span>
               <span className="rounded-full bg-sand px-2.5 py-1 text-steel">Inspected · VIN-matched</span>
-              {p.stockNo && <span className="rounded-full bg-sand px-2.5 py-1 normal-case tracking-normal text-steel">Stock # {p.stockNo}</span>}
             </div>
             <header className="mt-3">
               <h1 className="font-serif text-[2.2rem] leading-[1.05] sm:text-[2.7rem] text-ink">{vehicle} <span className="text-gold-dark">Used {partTypeLabel(p.partType, p.spec ?? "")}</span></h1>
               {p.spec && <p className="mt-2 text-[15px] font-medium text-steel">{p.spec}</p>}
+              <p className="mt-3 inline-flex flex-wrap items-baseline gap-x-2 rounded-lg border border-gold/50 bg-gold-light/25 px-3 py-1.5 text-[14px] text-ink">
+                <span>Stock No.</span>
+                <b className="select-all font-mono text-[16px] tracking-wide">{p.unitRef}</b>
+              </p>
+              <p className="mt-1.5 text-[12.5px] text-steel">Give us this number when you call or text, so we pull up this exact listing.</p>
             </header>
             {p.notice && <p className="mt-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3 text-[14px] font-medium text-bad">{p.notice}</p>}
 
@@ -166,7 +169,7 @@ export function ProductView(p: ProductViewProps) {
                       <a href={TEL_HREF} className="btn-ghost !h-11 text-sm"><PhoneIcon className="size-3.5" /> Call</a>
                     </div>
                     <div className="mt-6 border-t border-line pt-5">
-                      <QuoteForm defaultVin={`${vehicle} ${p.spec}`.trim()} defaultPartType={p.partType === "Engine" || p.partType === "Transmission" ? p.partType : "Other"} />
+                      <QuoteForm defaultVin={`${vehicle} ${p.spec}`.trim()} defaultPartType={p.partType === "Engine" || p.partType === "Transmission" ? p.partType : "Other"} partSlug={p.productSlug} stockNo={p.unitRef} />
                     </div>
                   </div>
                 )}
@@ -184,7 +187,7 @@ export function ProductView(p: ProductViewProps) {
             <div className="card p-5 sm:p-7">
               <div className="eyebrow text-gold-dark">Free fit check</div>
               <h2 className="font-serif mb-4 mt-1 text-[1.9rem] leading-none">Make sure it fits your vehicle</h2>
-              <VinCheck partType={p.partType} productSlug={p.productSlug} />
+              <VinCheck partType={p.partType} productSlug={p.productSlug} stockNo={p.unitRef} />
             </div>
 
             <div className="card p-5 sm:p-6">
@@ -203,7 +206,7 @@ export function ProductView(p: ProductViewProps) {
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-2"><CameraIcon /></span>
               <span className="text-[14px] text-white/70">
                 <b className="block text-white">Want to see this exact unit?</b>
-                Text the stock number and we&apos;ll send photos.
+                Text us Stock No. {p.unitRef} and we&apos;ll send photos.
               </span>
               <span className="ml-auto text-gold-2" aria-hidden>→</span>
             </a>
@@ -254,7 +257,7 @@ export function ProductView(p: ProductViewProps) {
                 ["Condition", p.condition || "Used OEM"],
                 ["Warranty", `${BUSINESS.warrantyAdj}, parts`],
                 ["Replacement", `${BUSINESS.replacementDays} days, at our cost`],
-                ["Reference", p.unitRef],
+                ["Stock No.", p.unitRef],
               ]}
             />
             <Rows

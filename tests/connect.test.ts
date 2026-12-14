@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { buildLeadPayload, connectConfig, signConnect, stripCardData, verifyConnectSignature } from "../src/lib/connect";
+import { buildLeadPayload, connectConfig, signConnect, stripCardData, verifyConnectSignature, withStockNo } from "../src/lib/connect";
 
 const SECRET = "a".repeat(64);
 
@@ -183,8 +183,8 @@ test("inbound-text leads keep kind inbound_text on later updates", () => {
 });
 
 // ── Only texts sent from the website count (greeting "Hi Junkyard Used Parts, " or a JU- reference) ──
-import { mentionsWebsite } from "../src/lib/inbound-rules";
-import { SMS_HREF, smsWithBody, withGreeting } from "../src/lib/business";
+import { mentionsWebsite, stockNosIn } from "../src/lib/inbound-rules";
+import { SMS_HREF, smsForStock, smsWithBody, withGreeting } from "../src/lib/business";
 
 test("every website text link starts with the Junkyard Used Parts greeting", () => {
   assert.equal(withGreeting("Hi, I need a part. My VIN is: "), "Hi Junkyard Used Parts, I need a part. My VIN is: ");
@@ -196,9 +196,26 @@ test("every website text link starts with the Junkyard Used Parts greeting", () 
 
 test("website texts are recognised; direct texts are not", () => {
   assert.equal(mentionsWebsite("Hi Junkyard Used Parts, I need a part. My VIN is: 1HGCM82633A004352"), true);
-  assert.equal(mentionsWebsite("Hi, I'm interested in the 2015 Volkswagen Tiguan engine (ref JU-A4D9F8), delivery to my shop"), true);
+  assert.equal(mentionsWebsite("Hi, I'm interested in the 2015 Volkswagen Tiguan engine (Stock No. JU-A4D9F8), delivery to my shop"), true);
   assert.equal(mentionsWebsite("found you on junkyardusedparts.com"), true);
   assert.equal(mentionsWebsite("Hi, I need a part. My VIN is: engine"), false);
   assert.equal(mentionsWebsite("Has this engine been tested to verify function?"), false);
   assert.equal(mentionsWebsite("call me back"), false);
+});
+
+test("stock numbers are read from texts however the customer types them", () => {
+  assert.deepEqual(stockNosIn("Hi Junkyard Used Parts, I'm interested in Stock No. JU-A4D9F8: 2015 Tiguan"), ["JU-A4D9F8"]);
+  assert.deepEqual(stockNosIn("stock no ju 1a2b3c or JU1A2B3C, also ju-abcdef."), ["JU-1A2B3C", "JU-ABCDEF"]);
+  assert.deepEqual(stockNosIn("JU-1A2B3C-2"), ["JU-1A2B3C"]);
+  // lead refs, order numbers and plain words are not stock numbers
+  assert.deepEqual(stockNosIn("JU-GHJKLM JU-12345 ju decade ju facade"), []);
+  assert.equal(mentionsWebsite("do you still have ju 1a2b3c"), true);
+});
+
+test("a listing's text link and the Connect message carry the Stock No.", () => {
+  assert.equal(decodeURIComponent(smsForStock("JU-A4D9F8").split("body=")[1]), "Hi Junkyard Used Parts, I'm interested in Stock No. JU-A4D9F8. My VIN is: ");
+  assert.equal(withStockNo("JU-A4D9F8", "Need it fast"), "Stock No. JU-A4D9F8. Need it fast");
+  assert.equal(withStockNo("JU-A4D9F8", "about JU-A4D9F8"), "about JU-A4D9F8");
+  assert.equal(withStockNo("JU-A4D9F8", null), "Stock No. JU-A4D9F8");
+  assert.equal(withStockNo(null, null), null);
 });

@@ -19,7 +19,7 @@ export const createCheckout = (part: Part, delivery: Delivery) =>
   startCheckout({
     title: part.title,
     price: part.price,
-    description: [part.mileage ? `${part.mileage.toLocaleString()} miles` : "", `${warrantyAdj(part.warranty)} warranty`, part.stockNo ? `Stock ${part.stockNo}` : ""]
+    description: [part.mileage ? `${part.mileage.toLocaleString()} miles` : "", `${warrantyAdj(part.warranty)} warranty`, part.stockNo ? `Stock No. ${part.stockNo}` : ""]
       .filter(Boolean)
       .join(" · "),
     metadata: { partId: part.id, stockNo: part.stockNo || "" },

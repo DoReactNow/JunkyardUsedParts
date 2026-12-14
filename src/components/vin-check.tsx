@@ -9,12 +9,12 @@ import { track } from "@/lib/track";
 
 type Result = {
   vehicle: { summary: string; drive: string; transmission: string } | null;
-  matches: { slug: string; partType: string; title: string; spec: string; price: number; mileage: number | null; score: number }[];
+  matches: { slug: string; stockNo: string | null; partType: string; title: string; spec: string; price: number; mileage: number | null; score: number }[];
   estimates?: { partType: string; low: number; high: number }[];
   error?: string;
 };
 
-export function VinCheck({ partType, productSlug }: { partType?: string; productSlug?: string }) {
+export function VinCheck({ partType, productSlug, stockNo }: { partType?: string; productSlug?: string; stockNo?: string }) {
   const [vin, setVin] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -82,6 +82,7 @@ export function VinCheck({ partType, productSlug }: { partType?: string; product
                           <span className="text-sm">
                             <b>{m.partType}</b> · {m.spec || m.title}
                             {m.mileage ? ` · ${m.mileage.toLocaleString()} mi` : ""}
+                            {m.stockNo && <span className="block text-xs text-steel">Stock No. {m.stockNo}</span>}
                           </span>
                           <span className="font-display text-lg font-semibold">${m.price.toLocaleString()}</span>
                         </Link>
@@ -110,7 +111,7 @@ export function VinCheck({ partType, productSlug }: { partType?: string; product
 
               <div className="mt-4 border-t border-line pt-4">
                 <div className="mb-3 text-sm font-semibold">Get matching units, prices and photos by text:</div>
-                <QuoteForm defaultVin={vin} defaultPartType={partType || "Engine"} partSlug={productSlug} />
+                <QuoteForm defaultVin={vin} defaultPartType={partType || "Engine"} partSlug={productSlug} stockNo={stockNo} />
               </div>
             </>
           )}

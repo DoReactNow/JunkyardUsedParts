@@ -12,6 +12,7 @@ export function QuoteForm({
   defaultVin = "",
   defaultPartType = "Engine",
   partSlug,
+  stockNo,
   dark = false,
   submitLabel = "Text Me My Options",
   placement,
@@ -19,6 +20,8 @@ export function QuoteForm({
   defaultVin?: string;
   defaultPartType?: string;
   partSlug?: string;
+  /** Stock No. of the listing the customer is on; saved with the lead. */
+  stockNo?: string;
   dark?: boolean;
   submitLabel?: string;
   /** Where the form sits, for lead attribution ("part-page", "home", ...). */
@@ -50,6 +53,7 @@ export function QuoteForm({
           notes: fd.get("notes"),
           smsConsent: true,
           partSlug,
+          stockNo,
           sourcePage: window.location.pathname,
           gclid: params.get("gclid") || undefined,
           source: readAttribution(placement || (partSlug ? "part-page" : `quote-form:${window.location.pathname}`)),
@@ -84,6 +88,7 @@ export function QuoteForm({
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate data-jg-quote={placement || (partSlug ? "part-page" : "quote-form")}>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+      {stockNo && <p className={`text-[13px] ${dark ? "text-white/75" : "text-steel"}`}>About Stock No. <b className="font-mono">{stockNo}</b></p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className={`mb-1 block text-xs font-semibold uppercase ${label}`}>Your name</span>

@@ -19,8 +19,23 @@ export function needsInboundLead(leads: LeadState[], now = Date.now()) {
 
 /**
  * Was this text sent from the website? Website text links start with "Hi Junkyard Used Parts, " (src/lib/business.ts), and
- * part / unit texts carry a JU- reference. Anything else typed straight to the number is not a website lead.
+ * listing texts carry a Stock No. (JU-…). A customer may also type the Stock No. by hand ("JU 1a2b3c"), which counts too.
+ * Anything else typed straight to the number is not a website lead.
  */
 export function mentionsWebsite(text: string) {
-  return /junk\s*yard\s*used\s*parts|junkyardusedparts\.com|\bJU-[0-9A-Z]{6}\b/i.test(text);
+  return /junk\s*yard\s*used\s*parts|junkyardusedparts\.com|\bJU-[0-9A-Z]{6}\b/i.test(text) || stockNosIn(text).length > 0;
+}
+
+/**
+ * Every Stock No. in a piece of text ("Stock No. JU-9CFE97", "ju 9cfe97"), written "JU-9CFE97", in order.
+ * Stock numbers are hex; lead refs always contain a letter G-Z and order numbers are 5 digits, so neither matches.
+ * Without the hyphen it must contain a digit, so ordinary words aren't picked up.
+ */
+export function stockNosIn(text: string) {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\bJU(?:-|[\s-]{0,2}(?=[A-F]*\d))([0-9A-F]{6})(?:-[0-9])?\b/gi)) {
+    const no = `JU-${m[1].toUpperCase()}`;
+    if (!out.includes(no)) out.push(no);
+  }
+  return out;
 }

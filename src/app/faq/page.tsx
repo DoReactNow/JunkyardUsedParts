@@ -31,7 +31,7 @@ const GROUPS: { id: string; title: string; items: QA[] }[] = [
       ["Is the price I see the price I pay?", `For delivery to a repair shop in the ${BUSINESS.freeDeliveryArea}, yes. Freight is included. Home delivery and delivery to Alaska or Hawaii are priced separately, and we text you that cost before anything ships.`],
       ["Some listings say “Call for price.” Why?", "Those units are priced on request, usually because availability or the exact spec needs checking first. Text or call and we'll quote you within minutes during business hours."],
       ["How do I place an order?", `Pick your unit on the product page and check out online, or text ${BUSINESS.smsDisplay} and a specialist will set it up for you. Either way we confirm the fit against your VIN before shipping.`],
-      ["Can I see the actual unit before I buy?", "Yes. Text us the stock number from the listing (it starts with JU-) and we'll send photos of the exact unit. Photos on the website are example photos unless they say otherwise."],
+      ["Can I see the actual unit before I buy?", "Yes. Text us the Stock No. from the listing (it starts with JU-) and we'll send photos of the exact unit. Photos on the website are example photos unless they say otherwise."],
       ["Can you find a part that isn't listed?", "Usually, yes. Only part of what we can source is listed online. Send your VIN through the quote form or by text and we'll come back with options, mileage and a delivered price."],
     ],
   },
@@ -56,7 +56,7 @@ const GROUPS: { id: string; title: string; items: QA[] }[] = [
       ["Does the warranty pay for labor?", "No. The warranty covers the part. Labor, towing, fluids, rentals and other repair costs aren't included."],
       ["How do I keep my warranty valid?", "Have a professional mechanic install the part, replace the fluids and filters during installation, keep the receipts, and don't open up the part without our written OK first."],
       ["Can I return a part I no longer need?", "We don't accept change-of-mind returns; every sale is final unless the part has a problem. That's why we check your VIN and offer photos before you pay."],
-      ["How do I start a claim?", "Follow the steps on our warranty claim page, or text us your stock number and a description of the problem."],
+      ["How do I start a claim?", "Follow the steps on our warranty claim page, or text us your Stock No. and a description of the problem."],
     ],
   },
   {

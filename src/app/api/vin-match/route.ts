@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     estimates,
     vehicle: { summary: vehicle.summary, drive: vehicle.drive, transmission: vehicle.transmission },
     matches: matches.map(({ part: p, score }) => ({
-      slug: p.slug, partType: p.partType, title: p.title, spec: p.spec, price: p.price, mileage: p.mileage, score,
+      slug: p.slug, stockNo: p.stockNo, partType: p.partType, title: p.title, spec: p.spec, price: p.price, mileage: p.mileage, score,
     })),
   });
 }

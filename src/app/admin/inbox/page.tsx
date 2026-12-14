@@ -157,8 +157,9 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             <h2 className="font-display text-lg uppercase">Lead</h2>
             {active.leads[0] ? (
               <dl className="mt-2 space-y-2 text-sm">
-                <div><dt className="text-xs uppercase text-steel">Ref</dt><dd><Link href={`/admin/leads/${active.leads[0].id}`} className="font-mono font-semibold text-gold-dark hover:underline">{active.leads[0].ref}</Link> <span className="text-xs text-steel">· open lead</span></dd></div>
+                <div><dt className="text-xs uppercase text-steel">Lead ref</dt><dd><Link href={`/admin/leads/${active.leads[0].id}`} className="font-mono font-semibold text-gold-dark hover:underline">{active.leads[0].ref}</Link> <span className="text-xs text-steel">· open lead</span></dd></div>
                 <div><dt className="text-xs uppercase text-steel">Status</dt><dd><LeadStatus conversationId={active.id} status={active.leads[0].status} /></dd></div>
+                <div><dt className="text-xs uppercase text-steel">Stock No.</dt><dd>{active.leads[0].stockNo ? <a href={`/ref?q=${encodeURIComponent(active.leads[0].stockNo)}`} target="_blank" className="font-mono font-semibold text-gold-dark hover:underline">{active.leads[0].stockNo}</a> : "—"}</dd></div>
                 <div><dt className="text-xs uppercase text-steel">Needs</dt><dd>{active.leads[0].partType || "—"}</dd></div>
                 <div><dt className="text-xs uppercase text-steel">Notes</dt><dd>{active.leads[0].notes || "—"}</dd></div>
                 <div><dt className="text-xs uppercase text-steel">From page</dt><dd className="break-all">{active.leads[0].sourcePage || "—"}</dd></div>
@@ -178,7 +179,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
                     <a href={`/parts/${p.slug}`} target="_blank" className="font-semibold hover:text-gold-dark">
                       {p.year} {p.make} {p.model} {p.partType}
                     </a>
-                    <div className="text-xs text-steel">{p.spec} · {p.mileage?.toLocaleString() ?? "?"} mi · {p.stockNo}</div>
+                    <div className="text-xs text-steel">{p.spec} · {p.mileage?.toLocaleString() ?? "?"} mi · Stock No. {p.stockNo}</div>
                     <div className="font-display text-lg">{money(p.price)}</div>
                   </li>
                 ))}

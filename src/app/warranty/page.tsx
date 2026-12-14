@@ -109,7 +109,7 @@ export default function WarrantyPage() {
             <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-gold-2">If something goes wrong</div>
             <h2 className="headline mt-2 text-[2.4rem] leading-[1]">Tell us first. We&apos;ll take it from there.</h2>
             <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/65">
-              Contact us within {BUSINESS.replacementDays} days of delivery with your stock number (JU-…) and a description of the problem. Once a claim is approved, we arrange pickup of the faulty unit and ship a replacement at our cost. If we can&apos;t supply a replacement, we refund what you paid for the part.
+              Contact us within {BUSINESS.replacementDays} days of delivery with your Stock No. (JU-…) and a description of the problem. Once a claim is approved, we arrange pickup of the faulty unit and ship a replacement at our cost. If we can&apos;t supply a replacement, we refund what you paid for the part.
             </p>
             <Link href="/warranty-claim" className="btn-gold mt-6">Start a warranty claim →</Link>
           </div>

@@ -32,13 +32,13 @@ async function goUnit(form: FormData, delivery: Delivery) {
   const title = `${v.year} ${v.make} ${v.model} Used ${v.partType}`;
   const line = `${v.spec} · ${unit.miles.toLocaleString()} miles`;
   const q = new URLSearchParams({ year: String(v.year), make: v.make, model: v.model, type: v.partType, spec: v.spec });
-  const unavailable = () => NextResponse.redirect(`${siteUrl()}/checkout/unavailable?${new URLSearchParams({ slug: `${title}, ${line} at $${unit.price.toLocaleString("en-US")} (ref ${ref})`, delivery })}`, 303);
+  const unavailable = () => NextResponse.redirect(`${siteUrl()}/checkout/unavailable?${new URLSearchParams({ slug: `${title}, ${line} at $${unit.price.toLocaleString("en-US")} (Stock No. ${ref})`, delivery })}`, 303);
   if (!paymentsLive()) return unavailable();
   try {
     const url = await startCheckout({
       title,
       price: unit.price,
-      description: `${line} · ${BUSINESS.warrantyAdj} warranty · Ref ${ref}`,
+      description: `${line} · ${BUSINESS.warrantyAdj} warranty · Stock No. ${ref}`,
       metadata: { item: `${title}, ${line}`, stockNo: ref },
       cancelPath: `/parts/options?${q}`,
       delivery,
@@ -57,14 +57,14 @@ async function goListedTier(slug: string, tier: number, delivery: Delivery) {
   if (!part || !unit) return NextResponse.redirect(`${siteUrl()}/checkout/unavailable?reason=sold`, 303);
 
   const line = `${unit.miles.toLocaleString()} miles`;
-  const ref = `${part.stockNo || part.slug}-${tier}`;
-  const unavailable = () => NextResponse.redirect(`${siteUrl()}/checkout/unavailable?${new URLSearchParams({ slug: `${part.title}, ${line} at $${unit.price.toLocaleString("en-US")} (ref ${ref})`, delivery })}`, 303);
+  const ref = part.stockNo || part.slug; // the mileage in `line` says which unit of the listing
+  const unavailable = () => NextResponse.redirect(`${siteUrl()}/checkout/unavailable?${new URLSearchParams({ slug: `${part.title}, ${line} at $${unit.price.toLocaleString("en-US")} (Stock No. ${ref})`, delivery })}`, 303);
   if (!paymentsLive()) return unavailable();
   try {
     const url = await startCheckout({
       title: part.title,
       price: unit.price,
-      description: `${line} · ${BUSINESS.warrantyAdj} warranty · Ref ${ref}`,
+      description: `${line} · ${BUSINESS.warrantyAdj} warranty · Stock No. ${ref}`,
       metadata: { item: `${part.title}, ${line}`, stockNo: ref },
       cancelPath: `/parts/${part.slug}`,
       delivery,

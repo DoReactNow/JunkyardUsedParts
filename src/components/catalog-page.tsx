@@ -216,7 +216,7 @@ export async function CatalogPage({ kind, params }: { kind: Kind; params: Params
       q: `How much is a used ${what}?`,
       a: `${from > 0 ? `Prices for a used ${what} currently start at ${money(from)}.` : `Text us your VIN for a price on a used ${what}.`} Every unit is listed with its own donor mileage and price, and each includes a ${BUSINESS.warrantyAdj} warranty and free freight to a repair shop. Home delivery is priced by text before shipping.`,
     },
-    { q: "Can I get photos of the unit first?", a: "Yes. Text us the stock number and we'll send pictures of the actual unit you'd be buying." },
+    { q: "Can I get photos of the unit first?", a: "Yes. Text us the Stock No. and we'll send pictures of the actual unit you'd be buying." },
     { q: "When will it arrive?", a: `Most freight deliveries arrive ${BUSINESS.deliveryDays} after ordering. We ship to all 50 states and text you tracking.` },
     { q: "What happens if it's faulty?", a: `Report it within ${BUSINESS.replacementDays} days of delivery. For an approved claim we collect it and ship a replacement, freight paid by us, or refund you if none is available.` },
   ];

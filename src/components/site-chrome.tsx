@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ADDRESS_LINE, BUSINESS, SMS_HREF, TEL_HREF, smsWithBody } from "@/lib/business";
+import { ADDRESS_LINE, BUSINESS, SMS_HREF, TEL_HREF, smsForStock, smsWithBody } from "@/lib/business";
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon, ShieldIcon, TruckIcon } from "./icons";
 import { OpenStatus } from "./open-status";
 import { HeaderSearch } from "./header-search";
@@ -61,13 +61,18 @@ export const NAV: NavItem[] = [
       { href: "/price-guide", label: "Used engine & transmission price guide" },
       { href: "/repair-shops", label: "For repair shops" },
       { href: "/faq", label: "FAQ" },
-      { href: "/ref", label: "Look up a reference number" },
+      { href: "/ref", label: "Look up a Stock No." },
     ],
   },
   { href: "/contact", label: "Contact" },
 ];
 
-function TopBar() {
+/** Text and quote links that carry the Stock No. when the page is about one listing. */
+const textHref = (stockNo?: string) => (stockNo ? smsForStock(stockNo) : smsWithBody("Hi, I need a part. My VIN is: "));
+const plainTextHref = (stockNo?: string) => (stockNo ? smsForStock(stockNo) : SMS_HREF);
+const quoteLink = (stockNo?: string) => (stockNo ? { href: `/get-a-quote?stock=${encodeURIComponent(stockNo)}`, rel: "nofollow" } : { href: "/get-a-quote" });
+
+function TopBar({ stockNo }: { stockNo?: string }) {
   return (
     <div className="bg-ink text-[12.5px] text-white/70">
       <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-4 px-4 md:px-6">
@@ -79,7 +84,7 @@ function TopBar() {
         <div className="hidden shrink-0 items-center gap-5 whitespace-nowrap lg:flex">
           <OpenStatus />
           <a href={`mailto:${BUSINESS.email}`} className="hover:text-white">{BUSINESS.email}</a>
-          <a href={smsWithBody("Hi, I need a part. My VIN is: ")} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-semibold text-white hover:bg-white/15">
+          <a href={textHref(stockNo)} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-semibold text-white hover:bg-white/15">
             <ChatIcon className="size-3.5 text-gold-2" /> Text {BUSINESS.smsDisplay}
           </a>
         </div>
@@ -96,10 +101,10 @@ function Caret() {
   );
 }
 
-export function Header() {
+export function Header({ stockNo }: { stockNo?: string }) {
   return (
     <header className="sticky top-0 z-40 shadow-[0_6px_24px_-16px_rgb(12_43_44/0.45)]">
-      <TopBar />
+      <TopBar stockNo={stockNo} />
       <div className="border-b-[3px] border-gold bg-white">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-4 px-4 md:px-6 lg:h-[76px] lg:gap-6">
           <Logo />
@@ -112,7 +117,7 @@ export function Header() {
                 <span className="block text-[14.5px] font-bold tabular-nums">{BUSINESS.phoneDisplay}</span>
               </span>
             </a>
-            <a href={smsWithBody("Hi, I need a part. My VIN is: ")} className="btn-gold !h-11 !px-3.5 text-sm sm:hidden" aria-label="Text us">
+            <a href={textHref(stockNo)} className="btn-gold !h-11 !px-3.5 text-sm sm:hidden" aria-label="Text us">
               <ChatIcon /> Text
             </a>
             <details className="group relative lg:hidden">
@@ -132,7 +137,7 @@ export function Header() {
                 ))}
                 <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line p-2 pt-3">
                   <a href={TEL_HREF} className="btn-dark !h-11 text-sm"><PhoneIcon /> Call</a>
-                  <a href={SMS_HREF} className="btn-gold !h-11 text-sm"><ChatIcon /> Text</a>
+                  <a href={plainTextHref(stockNo)} className="btn-gold !h-11 text-sm"><ChatIcon /> Text</a>
                 </div>
               </div>
             </details>
@@ -161,7 +166,7 @@ export function Header() {
                 </Link>
               ),
             )}
-            <Link href="/get-a-quote" className="ml-auto flex h-9 items-center gap-2 rounded-full border border-gold/40 bg-gold/5 px-4 text-[13.5px] font-bold text-gold-dark transition hover:bg-gold hover:text-ink">
+            <Link {...quoteLink(stockNo)} className="ml-auto flex h-9 items-center gap-2 rounded-full border border-gold/40 bg-gold/5 px-4 text-[13.5px] font-bold text-gold-dark transition hover:bg-gold hover:text-ink">
               Free quote in minutes →
             </Link>
           </div>
@@ -172,7 +177,7 @@ export function Header() {
 }
 
 /** Floating call / text bar (bottom of the screen), like a dispatcher on standby. */
-export function ContactDock() {
+export function ContactDock({ stockNo }: { stockNo?: string }) {
   return (
     <div className="contact-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-2.5 transition-transform duration-300 sm:bottom-3 sm:p-0">
       <div className="pointer-events-auto w-full max-w-[560px] rounded-2xl border border-white/10 bg-ink/95 p-2 text-white shadow-[0_20px_50px_-12px_rgb(0_0_0/0.6)] backdrop-blur">
@@ -185,11 +190,11 @@ export function ContactDock() {
             <PhoneIcon className="size-4 text-gold-2" />
             <span className="leading-tight"><span className="block text-[13.5px] font-bold">Call</span><span className="hidden text-[10.5px] text-white/55 sm:block">{BUSINESS.phoneDisplay}</span></span>
           </a>
-          <a href={smsWithBody("Hi, I need a part. My VIN is: ")} className="flex items-center justify-center gap-2 rounded-xl bg-gold-grad px-2 py-2.5 text-ink transition hover:brightness-110" data-track="text_click">
+          <a href={textHref(stockNo)} className="flex items-center justify-center gap-2 rounded-xl bg-gold-grad px-2 py-2.5 text-ink transition hover:brightness-110" data-track="text_click">
             <ChatIcon className="size-4" />
-            <span className="leading-tight"><span className="block text-[13.5px] font-bold">Text VIN</span><span className="hidden text-[10.5px] text-ink/70 sm:block">{BUSINESS.smsDisplay}</span></span>
+            <span className="leading-tight"><span className="block text-[13.5px] font-bold">{stockNo ? "Text us" : "Text VIN"}</span><span className="hidden text-[10.5px] text-ink/70 sm:block">{BUSINESS.smsDisplay}</span></span>
           </a>
-          <Link href="/get-a-quote" className="flex items-center justify-center gap-2 rounded-xl bg-white/8 px-2 py-2.5 transition hover:bg-white/15">
+          <Link {...quoteLink(stockNo)} className="flex items-center justify-center gap-2 rounded-xl bg-white/8 px-2 py-2.5 transition hover:bg-white/15">
             <MailIcon className="size-4 text-gold-2" />
             <span className="leading-tight"><span className="block text-[13.5px] font-bold">Get quote</span><span className="hidden text-[10.5px] text-white/55 sm:block">Reply in minutes</span></span>
           </Link>
@@ -199,7 +204,7 @@ export function ContactDock() {
   );
 }
 
-export function Footer() {
+export function Footer({ stockNo }: { stockNo?: string }) {
   const col = "text-[14px] text-white/60 transition hover:text-white";
   return (
     <footer className="relative overflow-hidden bg-ink pb-28 text-white sm:pb-24">
@@ -214,7 +219,7 @@ export function Footer() {
             </h2>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href={smsWithBody("Hi, I need a part. My VIN is: ")} className="btn-gold !h-[54px] !px-7"><ChatIcon /> Text {BUSINESS.smsDisplay}</a>
+            <a href={textHref(stockNo)} className="btn-gold !h-[54px] !px-7"><ChatIcon /> Text {BUSINESS.smsDisplay}</a>
             <a href={TEL_HREF} className="btn-outline-light !h-[54px] !px-7"><PhoneIcon /> Call {BUSINESS.phoneDisplay}</a>
           </div>
         </div>
@@ -264,7 +269,7 @@ export function Footer() {
             <h3 className="text-[12px] font-bold uppercase tracking-[0.16em] text-gold-2">Contact</h3>
             <ul className="mt-4 space-y-3 text-[14px] text-white/70">
               <li><a href={TEL_HREF} className="flex items-center gap-2.5 hover:text-white"><PhoneIcon className="size-4 text-gold-2" /> Call {BUSINESS.phoneDisplay}</a></li>
-              <li><a href={SMS_HREF} className="flex items-center gap-2.5 hover:text-white"><ChatIcon className="size-4 text-gold-2" /> Text {BUSINESS.smsDisplay}</a></li>
+              <li><a href={plainTextHref(stockNo)} className="flex items-center gap-2.5 hover:text-white"><ChatIcon className="size-4 text-gold-2" /> Text {BUSINESS.smsDisplay}</a></li>
               <li><a href={`mailto:${BUSINESS.email}`} className="flex items-center gap-2.5 break-all hover:text-white"><MailIcon className="size-4 shrink-0 text-gold-2" /> {BUSINESS.email}</a></li>
               <li className="flex items-start gap-2.5"><PinIcon className="mt-0.5 size-4 shrink-0 text-gold-2" /> {ADDRESS_LINE}</li>
               <li className="pl-6.5 text-white/45">Calls {BUSINESS.hours}<br />Texts {BUSINESS.textHours}</li>
@@ -280,13 +285,13 @@ export function Footer() {
   );
 }
 
-export function PageShell({ children }: { children: React.ReactNode }) {
+export function PageShell({ children, stockNo }: { children: React.ReactNode; stockNo?: string }) {
   return (
     <>
-      <Header />
+      <Header stockNo={stockNo} />
       <main>{children}</main>
-      <Footer />
-      <ContactDock />
+      <Footer stockNo={stockNo} />
+      <ContactDock stockNo={stockNo} />
     </>
   );
 }

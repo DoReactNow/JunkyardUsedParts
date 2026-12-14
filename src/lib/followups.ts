@@ -11,7 +11,7 @@ const D = 24 * H;
  * follow-ups after 3 hours, 1 day and 3 days (same wording as v1). All of them respect the
  * 10 AM–8 PM Eastern window, and a reply from the customer cancels the rest.
  */
-export async function startLeadTexts(opts: { conversationId: string; name: string; vehicle: string | null; partType: string | null }) {
+export async function startLeadTexts(opts: { conversationId: string; name: string; vehicle: string | null; partType: string | null; stockNo?: string | null }) {
   await cancelQueued(opts.conversationId, "replaced by a new request", { keep: [REVIEW_KIND] });
 
   const first = opts.name.split(" ")[0];
@@ -19,6 +19,8 @@ export async function startLeadTexts(opts: { conversationId: string; name: strin
   const vehicle = opts.vehicle || "vehicle";
   const part = (opts.partType && opts.partType !== "Other" ? opts.partType : "part").toLowerCase();
   const a = /^[aeiou]/.test(part) ? "an" : "a";
+  const stock = opts.stockNo ? ` (Stock No. ${opts.stockNo})` : "";
+  const about = opts.vehicle ? ` for the ${opts.vehicle}${stock}` : opts.stockNo ? ` for Stock No. ${opts.stockNo}` : "";
   const phone = BUSINESS.phoneDisplay;
   const now = new Date();
   const sendAt = nextTextWindow(now);
@@ -28,7 +30,7 @@ export async function startLeadTexts(opts: { conversationId: string; name: strin
     kind: "instant",
     at: now,
     body:
-      `Hi ${first}, thanks for contacting ${BUSINESS.name}. Your request${opts.vehicle ? ` for the ${opts.vehicle}` : ""} is in. ` +
+      `Hi ${first}, thanks for contacting ${BUSINESS.name}. Your request${about} is in. ` +
       (isTextingNow(sendAt)
         ? "We're matching units to your vehicle now and will text your options in a few minutes."
         : `Our team is offline right now; we'll text your options when we're back at 10 AM ET (we reply ${BUSINESS.textHours.toLowerCase()}).`) +
@@ -36,9 +38,9 @@ export async function startLeadTexts(opts: { conversationId: string; name: strin
   });
 
   const follow = [
-    { kind: "followup1", delay: 3 * H, body: `${hi} do you still need ${a} ${part} for the ${vehicle}? Reply with your VIN and I'll confirm the right unit and a delivered price, or call ${phone}.` },
-    { kind: "followup2", delay: 1 * D, body: `${hi} checking in from ${BUSINESS.name} on your ${vehicle} ${part}. Want photos of the unit or have a question about fit or shipping? Just reply.` },
-    { kind: "followup3", delay: 3 * D, body: `${hi} this is our last reminder about the ${vehicle} ${part} from ${BUSINESS.name}. If you still need one, reply here or call ${phone}. Reply STOP to opt out.` },
+    { kind: "followup1", delay: 3 * H, body: `${hi} do you still need ${a} ${part} for the ${vehicle}${stock}? Reply with your VIN and I'll confirm the right unit and a delivered price, or call ${phone}.` },
+    { kind: "followup2", delay: 1 * D, body: `${hi} checking in from ${BUSINESS.name} on your ${vehicle} ${part}${stock}. Want photos of the unit or have a question about fit or shipping? Just reply.` },
+    { kind: "followup3", delay: 3 * D, body: `${hi} this is our last reminder about the ${vehicle} ${part}${stock} from ${BUSINESS.name}. If you still need one, reply here or call ${phone}. Reply STOP to opt out.` },
   ];
   for (const f of follow) {
     await queueText({ conversationId: opts.conversationId, kind: f.kind, body: f.body, at: new Date(now.getTime() + f.delay) });

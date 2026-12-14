@@ -43,7 +43,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       <div className="mx-auto max-w-[1400px] px-4 py-6">
         <Link href="/admin/leads" className="text-sm text-steel hover:text-ink">← All leads</Link>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-bold">{lead.ref}</h1>
+          <h1 className="text-2xl font-bold"><span className="text-base font-normal text-steel">Lead</span> <span className="font-mono">{lead.ref}</span></h1>
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${STATUS_STYLE[lead.status] ?? ""}`}>{lead.status}</span>
           <span className="text-sm text-steel">{lead.createdAt.toLocaleString("en-US", { timeZone: "America/New_York" })} ET</span>
           {convo && <Link href={`/admin/inbox?c=${convo.id}`} className="ml-auto text-sm font-semibold text-gold-dark hover:underline">Open in Inbox →</Link>}
@@ -67,6 +67,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <h2 className="text-xs font-semibold uppercase tracking-wider text-steel">Vehicle</h2>
               <p className="mt-2 text-lg font-semibold">{lead.vehicle || "Vehicle not given"}</p>
               <p className="text-ink/80">Needs: {lead.partType || "part"}</p>
+              {lead.stockNo && <p className="mt-2">Stock No. <a href={`/ref?q=${encodeURIComponent(lead.stockNo)}`} target="_blank" className="font-mono font-semibold text-gold-dark hover:underline">{lead.stockNo}</a></p>}
               {lead.vin && <p className="mt-2 font-mono tracking-wide">{lead.vin}</p>}
               {lead.sourcePage && <p className="mt-2 break-all text-xs text-steel">From page: {lead.sourcePage}</p>}
             </section>
@@ -169,7 +170,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 {suggested.map((p) => (
                   <li key={p.id} className="rounded-md border border-line p-2.5 text-sm">
                     <a href={`/parts/${p.slug}`} target="_blank" className="font-semibold hover:text-gold-dark">{p.year} {p.make} {p.model} {p.partType}</a>
-                    <div className="text-xs text-steel">{p.spec} · {p.mileage?.toLocaleString() ?? "?"} mi · {p.stockNo}</div>
+                    <div className="text-xs text-steel">{p.spec} · {p.mileage?.toLocaleString() ?? "?"} mi · Stock No. {p.stockNo}</div>
                     <div className="font-display text-lg">{money(p.price)}</div>
                   </li>
                 ))}

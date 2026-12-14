@@ -1,16 +1,17 @@
-// Reference numbers: every product page shows one ("Ref JU-1A2B3C"). Listed parts keep theirs as the
-// stock number; the priced options pages (/parts/options) derive theirs from the vehicle, and their
+// Stock numbers: every product page shows one ("Stock No. JU-1A2B3C"; "ref" in the code). Listed parts store
+// theirs as stockNo; the priced options pages (/parts/options) derive theirs from the vehicle, and their
 // prices are recalculated from current inventory, so they can change after a customer sees them.
 // recordRefView() keeps each distinct set of prices a ref has shown, with dates, so a price a customer
 // quotes can be checked; findRef() finds the page for a ref.
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { stockNosIn } from "./inbound-rules";
 import { partUrl } from "./inventory";
 import { unitOptions, listedOptions, type UnitOption } from "./unit-options";
 
-/** "ju 1a2b3c", "JU1A2B3C", "ref# ju-1001" → "JU-1A2B3C" / "JU-1001". Other text (a slug) is kept as typed. */
+/** "ju 1a2b3c", "JU1A2B3C", "Stock No. ju-1001" → "JU-1A2B3C" / "JU-1001". Other text (a slug) is kept as typed. */
 export function normalizeRef(raw: string) {
-  const s = raw.trim().replace(/^ref\.?[:#\s]*/i, "").replace(/^#/, "").trim();
+  const s = raw.trim().replace(/^(?:ref|stock)\b\.?\s*(?:no\b|number\b|num\b)?[.:#\s]*/i, "").replace(/^#/, "").trim();
   const jg = s.replace(/\s+/g, "").match(/^JU-?([0-9A-Z]{3,8}(?:-[0-9])?)$/i);
   if (jg) return `JU-${jg[1].toUpperCase()}`;
   return s.replace(/\s+/g, "");
@@ -72,9 +73,9 @@ export async function currentPrices(found: NonNullable<Awaited<ReturnType<typeof
   return (await unitOptions({ year, make, model, partType, spec }))?.map((o) => ({ label: o.label, price: o.price, miles: o.miles })) ?? null;
 }
 
-/** Every reference number in a piece of text ("ref JU-9CFE97", "JU1001"), normalized, in order. */
+/** Every stock number in a piece of text ("Stock No. JU-9CFE97", "JU1001"), normalized, in order. */
 export function refsIn(text: string) {
-  const out: string[] = [];
+  const out: string[] = stockNosIn(text);
   // "JU-9CFE97", "JU1001", "jg 1002"; the code must contain a digit, so "JU Gold" is not a ref.
   for (const m of text.matchAll(/\bJU[\s-]?(?=[A-Z]*\d)[0-9A-Z]{4,8}(?:-[0-9])?\b/gi)) {
     const ref = normalizeRef(m[0]).replace(/^(JU-[0-9A-Z]{3,8})-[0-9]$/, "$1");
