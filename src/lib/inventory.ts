@@ -1,16 +1,13 @@
 import type { Part } from "@prisma/client";
 import { db } from "./db";
 import type { DecodedVehicle } from "./vin";
+import { fitOf, type FitVehicle } from "./vin-fit";
 
 const MAKE_ALIASES: Record<string, string> = { chevy: "chevrolet", vw: "volkswagen", "mercedes": "mercedes-benz" };
 
 export function normMake(m: string) {
   const k = m.trim().toLowerCase();
   return MAKE_ALIASES[k] || k;
-}
-
-function normModel(m: string) {
-  return m.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 export function slugify(s: string) {
@@ -33,8 +30,9 @@ export function typeWhere(type?: string | null) {
 }
 
 /**
- * Finds available units that fit a vehicle. Year + make + model must match; engine size
- * (when both sides know it) raises or lowers the score. Staff still confirm fitment by VIN.
+ * Finds available units that fit a vehicle, best fit first and units with a price ahead of those without.
+ * Looks through every listing for that year and make (see vin-fit.ts for the rules). A model with the exact
+ * name hides its longer-named relatives ("Transit" → no "Transit Connect"). Staff still confirm fitment by VIN.
  */
 export async function findMatches(opts: {
   year?: number | null;
@@ -46,43 +44,31 @@ export async function findMatches(opts: {
 }): Promise<Match[]> {
   const year = opts.vehicle?.year ?? opts.year ?? null;
   const make = opts.vehicle?.make ?? opts.make ?? "";
-  const model = opts.vehicle?.model ?? opts.model ?? "";
   if (!year || !make) return [];
+  // A typed vehicle can carry its engine size in the model ("F150 5.0L").
+  const typed = opts.model ?? "";
+  const vehicle: FitVehicle = opts.vehicle ?? {
+    make,
+    model: typed.replace(/\b\d{1,2}\.\d\s*L?\b/gi, " ").trim(),
+    displacementL: typed.match(/\b(\d{1,2}\.\d)\s*L?\b/i)?.[1],
+  };
 
+  const { makeWhere } = await import("./vehicles"); // loaded here: vehicles.ts imports this file
+  // Ram trucks are filed under Dodge and Ram, and VINs use either name.
+  const ramTruck = normMake(make) === "dodge" && /^ram\b/i.test(vehicle.model);
   const candidates = await db.part.findMany({
-    where: {
-      status: "available",
-      year,
-      ...typeWhere(opts.partType),
-    },
-    orderBy: { price: "asc" },
-    take: 400,
+    where: { status: "available", year, ...typeWhere(opts.partType), ...(ramTruck ? { make: { in: ["Dodge", "Ram"] } } : makeWhere(normMake(make))) },
   });
 
-  const wantMake = normMake(make);
-  const wantModel = normModel(model);
-  const disp = opts.vehicle?.displacementL;
-
-  const out: Match[] = [];
-  for (const part of candidates) {
-    if (normMake(part.make) !== wantMake) continue;
-    const pm = normModel(part.model);
-    if (wantModel && !(pm === wantModel || pm.includes(wantModel) || wantModel.includes(pm))) continue;
-
-    let score = 50;
-    const reasons = ["year, make and model match"];
-    if (disp && part.partType === "Engine") {
-      if (part.spec.includes(`${disp}L`)) {
-        score += 40;
-        reasons.push(`${disp}L engine size matches`);
-      } else if (/\d\.\dL/.test(part.spec)) {
-        continue; // engine size differs from the VIN
-      }
-    }
-    if (score > 0) out.push({ part, score, reasons });
-  }
-  out.sort((a, b) => b.score - a.score || a.part.price - b.part.price);
-  return out.slice(0, opts.limit ?? 6);
+  const fits = candidates.flatMap((part) => {
+    const fit = fitOf(vehicle, part);
+    return fit ? [{ part, ...fit }] : [];
+  });
+  const exact = fits.filter((f) => f.exact);
+  return (exact.length ? exact : fits)
+    .sort((a, b) => b.score - a.score || Number(b.part.price > 0) - Number(a.part.price > 0) || a.part.price - b.part.price)
+    .slice(0, opts.limit ?? 6)
+    .map(({ part, score, reasons }) => ({ part, score, reasons }));
 }
 
 /** Distinct values for the Year → Make → Model → Part finder. */

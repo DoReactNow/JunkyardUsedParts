@@ -12,7 +12,11 @@ export async function GET(req: Request) {
   if (!vehicle) return NextResponse.json({ vehicle: null, matches: [], error: "We couldn't decode that VIN. Double-check it, or text it to us." });
 
   const type = sp.get("type") || undefined;
-  const matches = await findMatches({ vehicle, partType: type, limit: 8 });
+  // The listing the customer is on may fit without being among the best 8, so check it against every match.
+  const slug = sp.get("slug");
+  const all = await findMatches({ vehicle, partType: type, limit: 1000 });
+  const fits = slug ? all.some((m) => m.part.slug === slug) : undefined;
+  const matches = all.slice(0, 8);
   const estimates = [];
   if (!matches.length && vehicle.year) {
     for (const t of type && type !== "Other" ? [type] : ["Engine", "Transmission"]) {
@@ -22,6 +26,7 @@ export async function GET(req: Request) {
   }
   return NextResponse.json({
     estimates,
+    fits,
     vehicle: { summary: vehicle.summary, drive: vehicle.drive, transmission: vehicle.transmission },
     matches: matches.map(({ part: p, score }) => ({
       slug: p.slug, stockNo: p.stockNo, partType: p.partType, title: p.title, spec: p.spec, price: p.price, mileage: p.mileage, score,

@@ -10,6 +10,7 @@ import { track } from "@/lib/track";
 type Result = {
   vehicle: { summary: string; drive: string; transmission: string } | null;
   matches: { slug: string; stockNo: string | null; partType: string; title: string; spec: string; price: number; mileage: number | null; score: number }[];
+  fits?: boolean; // the listing this check sits on fits the VIN
   estimates?: { partType: string; low: number; high: number }[];
   error?: string;
 };
@@ -23,7 +24,7 @@ export function VinCheck({ partType, productSlug, stockNo }: { partType?: string
     e.preventDefault();
     setBusy(true);
     setResult(null);
-    const q = new URLSearchParams({ vin, ...(partType ? { type: partType } : {}) });
+    const q = new URLSearchParams({ vin, ...(partType ? { type: partType } : {}), ...(productSlug ? { slug: productSlug } : {}) });
     const res = await fetch(`/api/vin-match?${q}`);
     const json: Result = await res.json();
     setResult(json);
@@ -31,7 +32,7 @@ export function VinCheck({ partType, productSlug, stockNo }: { partType?: string
     track("vin_lookup", { meta: { vehicle: json.vehicle?.summary, matches: json.matches?.length ?? 0 } });
   }
 
-  const fitsThis = productSlug && result?.matches.some((m) => m.slug === productSlug && m.score >= 50);
+  const fitsThis = productSlug && result?.fits;
   const others = result?.matches.filter((m) => m.slug !== productSlug) ?? [];
 
   return (

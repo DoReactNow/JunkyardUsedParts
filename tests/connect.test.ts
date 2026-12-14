@@ -219,3 +219,48 @@ test("a listing's text link and the Connect message carry the Stock No.", () => 
   assert.equal(withStockNo("JU-A4D9F8", null), "Stock No. JU-A4D9F8");
   assert.equal(withStockNo(null, null), null);
 });
+
+// ── VIN fitment rules (src/lib/vin-fit.ts) ──
+import { fitOf, modelKey } from "../src/lib/vin-fit";
+
+test("one model key per spelling", () => {
+  assert.equal(modelKey("Chevrolet", "Truck-Silverado 1500 (1999 Up)"), "silverado1500");
+  assert.equal(modelKey("Ram", "Truck 1500 Series"), "1500");
+  assert.equal(modelKey("Dodge", "Ram 1500"), "1500");
+  assert.equal(modelKey("Mazda", "Mazda3"), "3");
+  assert.equal(modelKey("Mercedes-Benz", "C-Class"), "c");
+  assert.equal(modelKey("Ford", "F-150"), modelKey("Ford", "F150"));
+});
+
+test("listings that contradict the VIN are ruled out; unknowns are left open", () => {
+  const trans = (model: string, spec: string, make = "Honda") => ({ make, model, spec, partType: "Transmission" });
+  const civic = { make: "Honda", model: "Civic", displacementL: "1.8", transmission: "Automatic 5-speed" };
+  assert.ok(fitOf(civic, trans("Civic", "AT, 1.8L")));
+  assert.equal(fitOf(civic, trans("Civic", "AT, 1.5L (hybrid, MX)")), null);
+  assert.equal(fitOf(civic, trans("Civic", "MT, 1.8L")), null);
+  assert.equal(fitOf(civic, trans("Accord", "AT, 1.8L")), null);
+
+  const silverado = { make: "Chevrolet", model: "Silverado", series: "1500", displacementL: "5.3", drive: "4WD/4-Wheel Drive/4x4" };
+  const chevy = (model: string, spec: string) => fitOf(silverado, trans(model, spec, "Chevrolet"));
+  assert.equal(chevy("Truck-Silverado 1500 (1999 Up)", "AT, 5.3L, 4x4")?.exact, true);
+  assert.equal(chevy("Truck-Silverado 1500 (1999 Up)", "AT, 5.3L, 4x2"), null);
+  assert.notEqual(chevy("Silverado 2500 HD", "AT, 4x4")?.exact, true);
+
+  const f150 = { make: "Ford", model: "F-150", vin: "1FTFW1EF5EFA12345", displacementL: "5.0" };
+  const ford = (model: string, spec: string) => fitOf(f150, { make: "Ford", model, spec, partType: "Engine" });
+  assert.ok(ford("F150", "5.0L (VIN F, 8th digit)"));
+  assert.equal(ford("F150", "5.0L (VIN M, 8th digit)"), null);
+
+  // short names: "IS" covers IS250, "GL" doesn't cover GLK350, Mazda 3 isn't a CX-30
+  const fit = (make: string, want: string, have: string) => fitOf({ make, model: want }, trans(have, "AT", make));
+  assert.ok(fit("Lexus", "IS", "IS250"));
+  assert.ok(fit("Mercedes-Benz", "C-Class", "C300"));
+  const c300 = { make: "Mercedes-Benz", model: "C-Class", trim: "C300" };
+  assert.equal(fitOf(c300, trans("C Class", "204 Type, AT, C350, RWD", "Mercedes-Benz")), null);
+  assert.ok(fitOf(c300, trans("C Class", "204 Type, AT, C300, RWD", "Mercedes-Benz")));
+  assert.equal(fitOf({ make: "Lexus", model: "IS", trim: "250C" }, trans("IS250", "AT", "Lexus"))?.exact, true);
+  assert.equal(fitOf({ make: "Dodge", model: "Ram", series: "1500" }, trans("Truck 1500 Series", "AT", "Ram"))?.exact, true);
+  assert.equal(fit("Mercedes-Benz", "GL-Class", "GLK350"), null);
+  assert.equal(fit("Mazda", "CX-30", "3"), null);
+  assert.equal(fit("Jeep", "Grand Cherokee", "Cherokee"), null);
+});

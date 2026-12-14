@@ -7,6 +7,7 @@ export type DecodedVehicle = {
   make: string;
   model: string;
   trim: string;
+  series: string; // "1500" on a Silverado
   displacementL: string; // "2.4"
   cylinders: string;
   fuel: string;
@@ -117,6 +118,7 @@ export async function decodeVin(rawVin: string): Promise<DecodedVehicle | null> 
     make,
     model: (r.Model || "").trim(),
     trim: (r.Trim || r.Series || "").trim(),
+    series: (r.Series || "").trim(),
     displacementL: disp,
     cylinders: r.EngineCylinders || "",
     fuel: r.FuelTypePrimary || "",
