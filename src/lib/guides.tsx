@@ -438,33 +438,46 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "used-engine-mileage-buying-guide",
-    updated: "2026-12-14",
-    seoTitle: "How Many Miles Is Too Many?",
+    updated: "2026-12-16",
+    seoTitle: "How Many Miles Is Too Many for a Used Engine?",
     eyebrow: "Buying advice",
     title: "How many miles is too many? Judging mileage on a used engine or transmission",
-    description: "How to weigh a used unit's mileage against your vehicle's age, condition and budget, and what to ask before you choose one.",
-    minutes: 4,
+    description:
+      "No mileage is too many on its own. Compare a used engine or transmission with normal miles for its model year, then check the source and the price.",
+    minutes: 6,
     body: (
       <>
         <p>
-          <b>Short answer:</b> there&apos;s no fixed cutoff. Choose a unit with about the same miles as your vehicle, or fewer. As a
-          guide, the typical used engine we list has about 100,000 miles if it&apos;s from a 2010–2014 vehicle and about 87,000 if
-          it&apos;s from 2015–2019. Well above the normal range for its age, the price should be clearly lower to make up for it.
+          <b>Short answer:</b> no single number is too many. Judge a used engine or transmission against units from the same model years.
+          The typical engine we list has about 102,000 miles if it&apos;s from a 2010–2014 vehicle and about 87,000 if it&apos;s from
+          2015–2019. A unit well above the normal range for its age should cost clearly less. Ideally, it also has no more miles than the
+          vehicle it&apos;s going into.
         </p>
+
+        <Note>
+          <b>Key points</b>
+          <ul>
+            <li>Normal mileage depends on model year. Use the table below.</li>
+            <li>Ask where the mileage figure comes from. A number with no source is a guess.</li>
+            <li>Price falls as miles rise, so a higher-mileage unit can be good value in an older vehicle.</li>
+          </ul>
+        </Note>
 
         <h2>Normal mileage by model year</h2>
         <p>
-          These are the units on our site that have both a price and a mileage: about 30,500 engines and 34,000 transmissions, counted in
-          December 2026. The middle half of units falls inside each range.
+          <b>Normal mileage</b> here means the range the middle half of our units fall in, so a quarter of units have fewer miles and a
+          quarter have more. The <b>midpoint</b> is the median: half of units have more miles and half have fewer. The table uses every unit on our site with both a price and a mileage: about 30,500 engines and 34,000
+          transmissions, counted on December 14, 2026.
         </p>
         <div className="overflow-x-auto">
         <table>
+          <caption className="sr-only">Typical miles on used engines and transmissions by donor model year, December 2026</caption>
           <thead>
             <tr>
               <th>Model year</th>
-              <th>Engines: usual range</th>
+              <th>Engines: normal range</th>
               <th>Engines: midpoint</th>
-              <th>Transmissions: usual range</th>
+              <th>Transmissions: normal range</th>
               <th>Transmissions: midpoint</th>
             </tr>
           </thead>
@@ -475,6 +488,17 @@ export const GUIDES: Guide[] = [
           </tbody>
         </table>
         </div>
+        <p>How to read a quote against the table:</p>
+        <ul>
+          <li><b>Below the range:</b> a low-mileage unit for its age. Expect to pay more for it.</li>
+          <li><b>Inside the range:</b> normal for its age. This is where most of the choice is.</li>
+          <li><b>Above the range:</b> high for its age. Only worth taking if the price is clearly lower.</li>
+        </ul>
+        <p>
+          <b>Example:</b> a 2012 engine with 140,000 miles is above the 87,000–120,000 normal range for 2010–2014, so expect it to cost
+          less than lower-mileage engines from the same years. Compare quotes with the <Link href="/price-guide">price guide</Link> for
+          your make.
+        </p>
 
         <h2>Start with your vehicle, not the engine</h2>
         <p>Compare the unit&apos;s miles with the rest of the vehicle:</p>
@@ -484,39 +508,95 @@ export const GUIDES: Guide[] = [
             engine, transmission and suspension wear at about the same rate.
           </li>
           <li>
-            <b>Older, high-mileage vehicle:</b> a mid-mileage unit is usually the sweet spot. Very low miles cost more and can outlast
+            <b>Older, high-mileage vehicle:</b> a mid-mileage unit is usually the best value. Very low miles cost more and can outlast
             the body, suspension and electrics around them.
           </li>
           <li><b>Work vehicle:</b> uptime matters most. Choose the unit you can get installed soonest at a mileage you&apos;re comfortable with.</li>
         </ul>
 
+        <h2>Check where the mileage number came from</h2>
+        <p>
+          A mileage figure is only useful if it&apos;s real. The National Highway Traffic Safety Administration estimates that more than
+          450,000 vehicles are sold each year with false odometer readings (
+          <a href="https://www.nhtsa.gov/vehicle-safety/odometer-fraud" rel="noopener" target="_blank">NHTSA, Odometer Fraud</a>). For
+          a used engine or transmission, that means asking how the figure was recorded. The mileage on our listings is the donor
+          vehicle&apos;s odometer reading, and it&apos;s one of the main things that sets the price. Be wary of listings that say &ldquo;low miles&rdquo; without a
+          number.
+        </p>
+
         <h2>What mileage can&apos;t tell you</h2>
         <p>
           Two engines with the same miles can be in very different shape. Highway miles are gentler than stop-and-go or towing, and
-          regular oil changes matter more than the odometer. Many used engines come from vehicles retired after a collision, so the
-          engine itself was often running well when the vehicle came off the road.
+          regular oil changes often matter as much as the odometer. Some used engines come from vehicles retired after a collision
+          rather than for engine trouble, so it&apos;s worth asking how the donor vehicle came off the road. If you&apos;re weighing a used unit against a rebuilt
+          one, see <Link href="/guides/used-rebuilt-remanufactured-engine-differences">used, rebuilt or remanufactured</Link>.
         </p>
 
         <h2>Questions to ask before you choose</h2>
         <ol>
           <li>What are the miles on this exact unit, and where did that number come from?</li>
           <li>Can I see photos of the actual unit? (We send photos of the exact unit on request.)</li>
-          <li>Is it matched to my VIN, including the engine or transmission code?</li>
-          <li>What does the warranty cover, and for how long?</li>
+          <li>
+            Is it matched to my VIN, including the engine or transmission code? The{" "}
+            <Link href="/guides/vin-decoder-engine-code-lookup">VIN guide</Link> shows how to find yours, and{" "}
+            <a href="https://vpic.nhtsa.dot.gov/decoder/" rel="noopener" target="_blank">NHTSA&apos;s free VIN decoder</a> shows the
+            engine your vehicle left the factory with.
+          </li>
+          <li>What does the <Link href="/guides/used-engine-transmission-warranty-guide">warranty</Link> cover, and for how long?</li>
         </ol>
 
         <h2>Price and mileage go together</h2>
         <p>
-          Lower-mileage units are scarcer and in more demand, so they cost more. In the same December 2026 count, the midpoint asking price
-          for an engine was $3,840 under 50,000 miles, $2,699 from 50,000 to 99,999, $1,920 from 100,000 to 149,999 and $925 at 150,000 or
-          more. Part of that gap is vehicle age: high-mileage units mostly come from older vehicles. When we have more than one unit for your vehicle, we
+          Lower-mileage units cost more. In the same December 14, 2026 count, the midpoint
+          asking price for a used engine fell with every mileage band:
+        </p>
+        <div className="overflow-x-auto">
+        <table>
+          <caption className="sr-only">Midpoint asking price of used engines by mileage, December 2026</caption>
+          <thead>
+            <tr>
+              <th>Engine mileage</th>
+              <th>Midpoint asking price</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Under 50,000</td><td>$3,840</td></tr>
+            <tr><td>50,000–99,999</td><td>$2,699</td></tr>
+            <tr><td>100,000–149,999</td><td>$1,920</td></tr>
+            <tr><td>150,000 or more</td><td>$925</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>
+          Part of that gap is vehicle age: high-mileage units mostly come from older vehicles, which cost less anyway. The{" "}
+          <Link href="/price-guide">price guide</Link> breaks prices down by make. When we have more than one unit for your vehicle, we
           quote the options so you can choose between miles and price. Delivery is free to repair shops in the{" "}
           {BUSINESS.freeDeliveryArea}, and home delivery is quoted by text.
         </p>
 
+        <h2>Common questions</h2>
+        <h3>Is 150,000 miles too many for a used engine?</h3>
+        <p>
+          It depends on the model year. For a 2004-or-older vehicle, 150,000 is close to normal: the midpoint is 146,000. For a 2015 or
+          newer vehicle it&apos;s well above the normal range, so the price should reflect that. Across all years, engines with 150,000
+          miles or more had a midpoint asking price of $925 in our December 2026 count.
+        </p>
+        <h3>Do transmissions follow the same rule?</h3>
+        <p>
+          Mostly. Used transmissions on our site have mileage close to engines of the same model years, though older transmissions vary
+          more: for 2005–2009 the normal range runs up to 151,000 miles, against 127,000 for engines. Use the transmission columns, then
+          weigh the price.
+        </p>
+        <h3>Is the lowest-mileage unit always the best choice?</h3>
+        <p>
+          No. It usually costs the most, and in an older vehicle it can outlast everything around it. A unit inside the normal range for
+          its model year, matched to your VIN, is often the better buy.
+        </p>
+
         <Note>
-          Whatever mileage you pick, the part carries our {BUSINESS.warrantyAdj} warranty. Text your VIN to {BUSINESS.smsDisplay}{" "}
-          or <Link href="/get-a-quote">request a quote</Link> to see the options for your vehicle.
+          Whatever mileage you pick, the part carries our {BUSINESS.warrantyAdj} warranty. Browse{" "}
+          <Link href="/used-engines">used engines</Link> or <Link href="/used-transmissions">used transmissions</Link>, text your VIN to{" "}
+          {BUSINESS.smsDisplay}, or <Link href="/get-a-quote">request a quote</Link> to see the options for your vehicle.
         </Note>
       </>
     ),

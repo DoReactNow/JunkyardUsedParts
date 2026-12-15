@@ -54,7 +54,7 @@ export default async function Page({ params }: P) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PageHero
         crumbs={[{ name: "Home", href: "/" }, { name: "Guides", href: "/guides" }, { name: g.title, href: `/guides/${g.slug}` }]}
-        eyebrow={`${g.eyebrow} · ${g.minutes} min read · Updated ${updatedLabel}`}
+        eyebrow={`${g.eyebrow} · By ${BUSINESS.name} · ${g.minutes} min read · Updated ${updatedLabel}`}
         title={g.title}
       >
         {g.description}
