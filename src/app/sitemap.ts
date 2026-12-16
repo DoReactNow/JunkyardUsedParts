@@ -29,6 +29,21 @@ export async function sitemapsInUse() {
   return Array.from({ length: FIRST_PRODUCT_FILE + Math.min(MAX_FILES, Math.ceil(n / CHUNK)) }, (_, id) => ({ id }));
 }
 
+/** Newest lastModified in one sitemap file, for its <lastmod> in the sitemap index. Product files read only the dates. */
+export async function sitemapLastModified(n: number): Promise<Date | undefined> {
+  const dates =
+    n >= FIRST_PRODUCT_FILE
+      ? (await db.part.findMany({
+          where: listedPart,
+          select: { updatedAt: true },
+          orderBy: { id: "asc" },
+          skip: (n - FIRST_PRODUCT_FILE) * CHUNK,
+          take: CHUNK,
+        })).map((p) => p.updatedAt)
+      : (await sitemap({ id: String(n) })).map((e) => e.lastModified).filter((d) => d != null).map((d) => new Date(d));
+  return dates.reduce<Date | undefined>((max, d) => (!max || d > max ? d : max), undefined);
+}
+
 export default async function sitemap({ id }: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const n = Number(await id);
