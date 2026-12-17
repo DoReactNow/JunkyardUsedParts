@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendCheckoutOrderEmail, type CheckoutOrderPayload } from "@/lib/email";
 import { db } from "@/lib/db";
-import { listedOptions, unitOptions, unitRef } from "@/lib/unit-options";
+import { listedOptions } from "@/lib/unit-options";
 import { siteUrl, BUSINESS } from "@/lib/business";
 import { cleanSource, gclidOf, newLeadRef } from "@/lib/leads";
 import { queueConnectEvent, withStockNo } from "@/lib/connect";

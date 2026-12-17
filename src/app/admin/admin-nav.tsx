@@ -9,6 +9,7 @@ const LINKS = [
   ["leads", "/admin/leads", "Leads"],
   ["inbox", "/admin/inbox", "Inbox"],
   ["parts", "/admin/parts", "Inventory"],
+  ["reviews", "/admin/reviews", "Reviews"],
   ["live", "/admin/live", "Live"],
 ] as const;
 export type AdminSection = (typeof LINKS)[number][0];

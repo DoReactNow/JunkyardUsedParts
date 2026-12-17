@@ -59,7 +59,7 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
   }
 
   const pages = [
-    "", "/about", "/our-process", "/get-a-quote", "/price-guide", "/collections", "/guides", ...GUIDES.map((g) => `/guides/${g.slug}`),
+    "", "/about", "/reviews", "/our-process", "/get-a-quote", "/price-guide", "/collections", "/guides", ...GUIDES.map((g) => `/guides/${g.slug}`),
     "/warranty", "/warranty-claim", "/shipping-returns", "/faq", "/repair-shops", "/contact", "/privacy", "/terms",
   ];
   const catalog = await allCatalogPaths();

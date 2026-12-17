@@ -247,6 +247,7 @@ export function Footer({ stockNo }: { stockNo?: string }) {
             <h3 className="text-[12px] font-bold uppercase tracking-[0.16em] text-gold-2">Company</h3>
             <ul className="mt-4 space-y-2.5">
               <li><Link href="/about" className={col}>About us</Link></li>
+              <li><Link href="/reviews" className={col}>Reviews</Link></li>
               <li><Link href="/our-process" className={col}>How it works</Link></li>
               <li><Link href="/repair-shops" className={col}>For repair shops</Link></li>
               <li><Link href="/guides" className={col}>Guides</Link></li>

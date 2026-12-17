@@ -200,3 +200,17 @@ model ConnectOutbox {
   @@index([sentAt, failedAt, id])
   @@index([leadId, id])
 }
+
+// Customer reviews submitted from /reviews; queued for staff approval in /admin/reviews.
+model Review {
+  id         String    @id @default(cuid())
+  author     String
+  rating     Int // 1..5
+  body       String
+  badge      String    @default("Customer") // "Google" | "Verified" | "Customer" — selectable when approving
+  status     String    @default("pending") // pending | approved | rejected
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([status, createdAt])
+}

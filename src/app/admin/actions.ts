@@ -14,6 +14,7 @@ import { deleteUpload } from "@/lib/uploads";
 import { LEAD_STATUSES, OPEN_STATUSES, configuredStaff } from "@/lib/leads";
 import { statusSideEffects } from "@/lib/lead-status";
 import { connectEnabled, queueConnectEvent, trackLeadUpdates } from "@/lib/connect";
+import { isReviewBadge } from "@/lib/reviews";
 
 const refreshAdmin = () => revalidatePath("/admin", "layout");
 
@@ -234,4 +235,39 @@ export async function makeMainPhoto(id: string, url: string) {
   await db.part.update({ where: { id }, data: { photos: [url, ...part.photos.filter((p) => p !== url)] } });
   revalidatePath(`/admin/parts/${id}/photos`);
   revalidatePath(`/parts/${part.slug}`);
+}
+
+/** Moderates a customer-submitted review and sets its public badge ("Google" | "Verified" | "Customer"). */
+export async function moderateReview(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") || "");
+  const decision = String(form.get("decision") || "");
+  const rawBadge = String(form.get("badge") || "Customer");
+  const badge = isReviewBadge(rawBadge) ? rawBadge : "Customer";
+  if (!id) return;
+
+  if (decision === "delete") {
+    await db.review.delete({ where: { id } }).catch(() => null);
+  } else if (decision === "approve") {
+    const existing = await db.review.findUnique({ where: { id }, select: { approvedAt: true } });
+    if (existing) {
+      await db.review.update({
+        where: { id },
+        data: { status: "approved", badge, approvedAt: existing.approvedAt ?? new Date() },
+      });
+    }
+  } else if (decision === "reject") {
+    await db.review.update({
+      where: { id },
+      data: { status: "rejected", badge },
+    });
+  } else if (decision === "pending") {
+    await db.review.update({
+      where: { id },
+      data: { status: "pending", approvedAt: null },
+    });
+  }
+
+  revalidatePath("/admin/reviews");
+  revalidatePath("/reviews");
 }
