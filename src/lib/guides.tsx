@@ -3,11 +3,25 @@ import type { ReactNode } from "react";
 import { BUSINESS } from "./business";
 
 /** `seoTitle` is the short title for search results (the layout adds the business name); `title` is the heading. */
-export type Guide = { slug: string; seoTitle: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode; published?: string; updated?: string };
+/**
+ * `faq` is shown after the body as "Common questions" and marked up as FAQPage; answers are plain text.
+ * `sources` lists the outside references the guide relies on.
+ */
+export type Guide = {
+  slug: string; seoTitle: string; title: string; description: string; minutes: number; eyebrow: string; body: ReactNode;
+  published?: string; updated?: string; faq?: [question: string, answer: string][]; sources?: { label: string; href: string }[];
+};
 
 /** When the guides went up (ISO date). Give a guide its own `updated` when its text changes. */
 export const GUIDES_PUBLISHED = "2026-12-11";
 export const guideDates = (g: Guide) => ({ published: g.published ?? GUIDES_PUBLISHED, updated: g.updated ?? g.published ?? GUIDES_PUBLISHED });
+
+/** The answer-first opening paragraph: the whole answer in about 50 words, before the detail. */
+const ShortAnswer = ({ children }: { children: ReactNode }) => (
+  <p>
+    <b>Short answer:</b> {children}
+  </p>
+);
 
 const Note = ({ children }: { children: ReactNode }) => (
   <div className="my-6 rounded-2xl border border-gold/40 bg-gold-light/15 px-5 py-4 text-[15px] text-ink/80">{children}</div>
@@ -25,7 +39,7 @@ const MILES_BY_YEAR = [
 export const GUIDES: Guide[] = [
   {
     slug: "replacement-engine-install-steps",
-    updated: "2026-12-14",
+    updated: "2026-12-18",
     seoTitle: "How to Install a Replacement Engine",
     eyebrow: "Engine install",
     title: "Installing a replacement engine: the steps that protect the part and the warranty",
@@ -33,6 +47,11 @@ export const GUIDES: Guide[] = [
     minutes: 6,
     body: (
       <>
+        <ShortAnswer>
+          Check the engine code against your VIN the day it arrives. Then replace the thermostat, water pump and worn hoses, flush or
+          replace the radiator, and fix whatever killed the old engine. Prime the oil before the first start, recheck fluids and leaks
+          after the first drive, and keep every receipt.
+        </ShortAnswer>
         <p>
           When a replacement engine fails early, the cause is rarely the block or the internals. It&apos;s usually something carried
           over from the old vehicle: a clogged radiator, a tired water pump, a dirty oil cooler or a sensor that was never right.
@@ -96,10 +115,25 @@ export const GUIDES: Guide[] = [
         </p>
       </>
     ),
+    faq: [
+      [
+        "Why do replacement engines fail early?",
+        "Usually because of something carried over from the old vehicle, not the engine itself: a clogged radiator, a tired water pump, a dirty oil cooler or a faulty sensor. Overheating is the most common cause, which is why the cooling system needs the most attention during the swap.",
+      ],
+      [
+        "Do I need a new thermostat with a used engine?",
+        `Yes. A thermostat is cheap, an old one can stick and overheat the new engine, and a new thermostat is a condition of our ${BUSINESS.warrantyAdj} warranty.`,
+      ],
+      [
+        "Can I install a used engine myself?",
+        "You can, but our warranty only covers the part when a licensed repair shop or an ASE-certified technician does the install. If you do it yourself, follow the same steps and keep the receipts anyway.",
+      ],
+    ],
+    sources: [{ label: "ASE (National Institute for Automotive Service Excellence): technician certification", href: "https://www.ase.com/" }],
   },
   {
     slug: "replacement-transmission-install-steps",
-    updated: "2026-12-14",
+    updated: "2026-12-18",
     seoTitle: "Transmission Install Checklist",
     eyebrow: "Transmission install",
     title: "Installing a replacement transmission: a shop-floor checklist",
@@ -107,6 +141,11 @@ export const GUIDES: Guide[] = [
     minutes: 5,
     body: (
       <>
+        <ShortAnswer>
+          A used transmission lasts when it goes into a clean system. Match its code and drivetrain to your VIN, flush the cooler and
+          lines until the fluid runs clean, seat the torque converter fully before bolting it up, fill with the exact factory fluid, and
+          run any programming or relearn before the road test.
+        </ShortAnswer>
         <p>
           A used transmission can give years of service, but it won&apos;t survive dirty fluid. When the old unit failed, it almost
           certainly sent metal and clutch material into the cooler and lines. If that debris reaches the replacement, it wears out
@@ -180,10 +219,25 @@ export const GUIDES: Guide[] = [
         </ul>
       </>
     ),
+    faq: [
+      [
+        "Do I have to flush the transmission cooler and lines?",
+        "Yes. The failed transmission almost certainly sent metal and clutch material into the cooler and lines, and that debris will wear out the replacement. A flushed cooler and lines is also a condition of our warranty.",
+      ],
+      [
+        "How do I know the torque converter is seated?",
+        "On most units it drops in two or three distinct steps as you turn it. Once the case is bolted up there should be a small gap between the converter and the flexplate. If the transmission won't sit flush by hand, the converter isn't seated.",
+      ],
+      [
+        "Does a used transmission need programming?",
+        "Many electronically controlled transmissions do: a software update for the control module, an adaptive relearn, or both, done with a scan tool. Without it a good transmission can shift badly or set codes.",
+      ],
+    ],
+    sources: [{ label: "ASE (National Institute for Automotive Service Excellence): technician certification", href: "https://www.ase.com/" }],
   },
   {
     slug: "vin-decoder-engine-code-lookup",
-    updated: "2026-12-14",
+    updated: "2026-12-18",
     seoTitle: "Find Your Engine Code From the VIN",
     eyebrow: "Fitment",
     title: "Reading your VIN: how to look up the engine code before you order",
@@ -191,6 +245,11 @@ export const GUIDES: Guide[] = [
     minutes: 4,
     body: (
       <>
+        <ShortAnswer>
+          The engine code is in your VIN. On Ford, GM and Chrysler-family vehicles it&apos;s usually the 8th character; other makes code it
+          somewhere in positions 4–8, which federal rules require to identify the engine type. The 10th character gives the model year.
+          A free decoder or a parts specialist turns them into the exact engine.
+        </ShortAnswer>
         <p>
           The make, model and year don&apos;t pin down which engine your vehicle has. One pickup can come with three or four engines
           and a couple of transmissions. The vehicle identification number (VIN) does, which is why we ask for it before quoting
@@ -246,7 +305,8 @@ export const GUIDES: Guide[] = [
 
         <h3>The engine code</h3>
         <p>
-          Ford, GM and Chrysler-family vehicles generally put the engine code in position 8. When a listing says &quot;8th digit
+          Federal rules (49 CFR Part 565) require positions 4–8 to identify the engine type, but let each manufacturer decide which
+          character carries it. Ford, GM and Chrysler-family vehicles generally put the engine code in position 8. When a listing says &quot;8th digit
           L&quot;, for example, that&apos;s the character it&apos;s matching. Many other makes spread engine information across
           positions 4–8, so the character alone doesn&apos;t always tell you the engine. A decoder or a parts specialist fills in
           the gap. You can check yours in{" "}
@@ -275,9 +335,28 @@ export const GUIDES: Guide[] = [
         </Note>
       </>
     ),
+    faq: [
+      [
+        "Which digit of the VIN is the engine code?",
+        "On most Ford, GM and Chrysler-family vehicles, the 8th. Other makes spread engine details across positions 4–8, so you need a decoder or the manufacturer's information to read it.",
+      ],
+      [
+        "What does the 10th digit of the VIN mean?",
+        "The model year. Digits 1–9 mean 2001–2009, and letters start at A for 2010, skipping I, O, Q, U and Z, so L is 2020 and T is 2026.",
+      ],
+      [
+        "Can I find my transmission from the VIN?",
+        "Often not. Federal rules require the VIN to identify the engine type, not the transmission, and NHTSA's decoder often doesn't name it. Text us the VIN and we'll confirm which transmission fits before anything ships.",
+      ],
+    ],
+    sources: [
+      { label: "49 CFR Part 565: Vehicle Identification Number requirements (eCFR)", href: "https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/part-565" },
+      { label: "NHTSA vPIC: free VIN decoder", href: "https://vpic.nhtsa.dot.gov/decoder/" },
+    ],
   },
   {
     slug: "used-rebuilt-remanufactured-engine-differences",
+    updated: "2026-12-18",
     seoTitle: "Used vs Rebuilt vs Remanufactured",
     eyebrow: "Buying advice",
     title: "Used, rebuilt or remanufactured: comparing your engine replacement options",
@@ -285,6 +364,11 @@ export const GUIDES: Guide[] = [
     minutes: 5,
     body: (
       <>
+        <ShortAnswer>
+          A used engine is the original factory engine from another vehicle, not opened up, and it costs the least. A rebuilt engine has
+          been opened and repaired, to no fixed standard. A remanufactured engine is fully stripped and restored to factory spec with new
+          wear parts; it costs the most and usually carries the longest warranty.
+        </ShortAnswer>
         <p>
           Sellers use these three words loosely, and the difference affects what you pay and what you get. Here&apos;s what each one
           means, followed by a simple way to decide.
@@ -330,27 +414,32 @@ export const GUIDES: Guide[] = [
         </table>
         </div>
 
-        <h2>Used engines in more detail</h2>
+        <h2>What is a used engine?</h2>
         <p>
           A used engine is the original factory (OEM) unit from another vehicle, very often one retired after a collision rather than
           a mechanical failure. It has miles on it, and nobody has had it apart. You get factory parts and factory assembly, and when
           it&apos;s matched to your VIN it bolts in the way the original did.
         </p>
 
-        <h2>Why &quot;rebuilt&quot; needs a follow-up question</h2>
+        <h2>What does &quot;rebuilt&quot; mean?</h2>
         <p>
           &quot;Rebuilt&quot; has no fixed standard. One shop may replace bearings, rings, gaskets and the oil pump. Another may only
           fix the part that broke. Ask for a written list of what was replaced and whether any machining was done.
         </p>
+        <p>
+          Federal rules don&apos;t settle it either. The FTC&apos;s guides for the used auto parts industry (16 CFR Part 20) list
+          &quot;used,&quot; &quot;rebuilt&quot; and &quot;remanufactured&quot; side by side as ways to tell a buyer a part isn&apos;t
+          new, and require sellers to say so clearly in ads and on invoices. They don&apos;t define the work behind each word.
+        </p>
 
-        <h2>What remanufacturing adds</h2>
+        <h2>What is a remanufactured engine?</h2>
         <p>
           Remanufacturing brings every critical dimension back to factory tolerance and replaces every wear part as a matter of
           course. That consistency is what you pay for. It makes the most sense on a newer or high-value vehicle you plan to keep for
           a long time.
         </p>
 
-        <h2>Picking one</h2>
+        <h2>Which one should you buy?</h2>
         <ol>
           <li><b>Start with what the vehicle is worth.</b> If a remanufactured engine costs close to the vehicle&apos;s value, a used engine is the practical repair.</li>
           <li><b>Consider how long you&apos;ll keep it.</b> For a work truck you need back on the road this month, a used unit with sensible miles is often enough.</li>
@@ -364,9 +453,27 @@ export const GUIDES: Guide[] = [
         </Note>
       </>
     ),
+    faq: [
+      [
+        "Is a remanufactured engine better than a used one?",
+        "It's more consistent, because every wear part is replaced and every critical dimension is brought back to factory tolerance. It also costs the most. On an older vehicle, or one you won't keep long, a VIN-matched used engine is usually the better value.",
+      ],
+      [
+        "Is rebuilt the same as remanufactured?",
+        "Not necessarily. \"Rebuilt\" has no fixed standard: one shop replaces bearings, rings, gaskets and the oil pump, another fixes only what broke. Ask for a written list of the work before you buy.",
+      ],
+      [
+        "Why is a used engine the cheapest option?",
+        "Nobody has paid for labor or new parts to take it apart. It's the factory unit removed from a donor vehicle, very often one retired after a collision rather than a mechanical failure.",
+      ],
+    ],
+    sources: [
+      { label: "16 CFR Part 20: FTC Guides for the Rebuilt, Reconditioned and Other Used Automobile Parts Industry (eCFR)", href: "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-20" },
+    ],
   },
   {
     slug: "used-engine-transmission-warranty-guide",
+    updated: "2026-12-18",
     seoTitle: "Used Engine Warranty Explained",
     eyebrow: "Warranty",
     title: "Used engine warranty: what it covers, what it doesn't, and how to make a claim",
@@ -374,13 +481,18 @@ export const GUIDES: Guide[] = [
     minutes: 5,
     body: (
       <>
+        <ShortAnswer>
+          A used engine or transmission warranty covers the part, not the labor, fluids or towing, and only if it&apos;s installed
+          properly. Ours runs {BUSINESS.warranty}. Report a covered defect within {BUSINESS.replacementDays} days of delivery and we pick
+          up the unit and send a replacement at our cost, or refund you if we can&apos;t.
+        </ShortAnswer>
         <p>
           A warranty on a used engine or transmission covers one thing: the part. It doesn&apos;t cover the cost of putting it in, and
           it depends on the part being installed properly. Below is how ours works. Most used-part warranties follow a similar
           pattern, so the same questions are worth asking anywhere.
         </p>
 
-        <h2>Coverage at a glance</h2>
+        <h2>What does a used engine warranty cover?</h2>
         <ul>
           <li><b>Length:</b> {BUSINESS.warranty} on the part.</li>
           <li><b>Covered:</b> internal mechanical defects in the engine or transmission you received.</li>
@@ -391,7 +503,7 @@ export const GUIDES: Guide[] = [
           </li>
         </ul>
 
-        <h2>The five install conditions</h2>
+        <h2>What does the installer have to do?</h2>
         <p>Coverage depends on these. Give the list to your installer before work starts.</p>
         <ol>
           <li><b>Professional installation</b> by a licensed repair shop or an ASE-certified technician.</li>
@@ -404,20 +516,20 @@ export const GUIDES: Guide[] = [
           <li><b>Don&apos;t take it apart</b> without our written OK. Opening a unit before we&apos;ve agreed to it ends the coverage.</li>
         </ol>
 
-        <h2>Things that usually end coverage</h2>
+        <h2>What voids a used engine warranty?</h2>
         <ul>
           <li>Overheating, or running it low on oil or fluid.</li>
           <li>Installation mistakes, such as an unseated torque converter or a timing set up wrong.</li>
           <li>Racing, off-road abuse or modifications.</li>
         </ul>
 
-        <h2>Returns are not the same as warranty</h2>
+        <h2>Is a return the same as a warranty claim?</h2>
         <p>
           The warranty is for defects. We don&apos;t take change-of-mind returns, so confirm the fit with us by VIN, and ask for photos of
           the exact unit if you want them, before you order.
         </p>
 
-        <h2>If something goes wrong</h2>
+        <h2>How do you make a warranty claim?</h2>
         <ol>
           <li>Stop driving the vehicle so a small problem doesn&apos;t become a bigger one.</li>
           <li>Gather the install invoice and fluid receipts.</li>
@@ -427,6 +539,13 @@ export const GUIDES: Guide[] = [
           </li>
         </ol>
 
+        <h2>Read the warranty before you buy</h2>
+        <p>
+          Under the FTC&apos;s rules for written warranties on consumer products costing more than $15, the terms have to be set out
+          clearly in a single document (16 CFR Part 701), and the seller has to make them available before the sale (16 CFR Part 702).
+          Ask for them, and check who pays freight on a replacement.
+        </p>
+
         <Note>
           Most claims we see trace back to installation, not the part. The{" "}
           <Link href="/guides/replacement-engine-install-steps">engine install steps</Link> and{" "}
@@ -435,6 +554,24 @@ export const GUIDES: Guide[] = [
         </Note>
       </>
     ),
+    faq: [
+      [
+        "Does a used engine warranty cover labor?",
+        "Ours doesn't, and most don't: the warranty covers the part. Labor, fluids, towing and any other cost of removing or installing it are not included.",
+      ],
+      [
+        "Who has to install the engine for the warranty to apply?",
+        "A licensed repair shop or an ASE-certified technician, with new fluids and filters (and a new thermostat for an engine, or a flushed cooler and lines for a transmission), and the receipts kept.",
+      ],
+      [
+        "How long is the warranty on a used engine?",
+        `Ours is ${BUSINESS.warranty} on the part. Covered problems reported within ${BUSINESS.replacementDays} days of delivery get a pickup and a replacement at our cost, or a refund if we can't find a replacement.`,
+      ],
+    ],
+    sources: [
+      { label: "16 CFR Part 701: Disclosure of written consumer product warranty terms (eCFR)", href: "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-G/part-701" },
+      { label: "16 CFR Part 702: Pre-sale availability of written warranty terms (eCFR)", href: "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-G/part-702" },
+    ],
   },
   {
     slug: "used-engine-mileage-buying-guide",

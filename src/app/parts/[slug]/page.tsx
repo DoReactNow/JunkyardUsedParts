@@ -5,7 +5,7 @@ import { PartCard, partImages } from "@/components/part-card";
 import { ProductView } from "@/components/product-view";
 import { PageShell } from "@/components/site-chrome";
 import { SoldShowcase } from "@/components/trust";
-import { BUSINESS, siteUrl } from "@/lib/business";
+import { siteUrl } from "@/lib/business";
 import { catalogPath, drivetrainMismatch, type Kind } from "@/lib/catalog";
 import { normalizeModel } from "@/lib/models";
 import { db } from "@/lib/db";
@@ -29,16 +29,22 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const miles = part.mileage ? `, ${Math.round(part.mileage / 1000)}K Miles` : "";
   const code = await listedCode(part);
   const name = `${part.year} ${part.make} ${normalizeModel(part.make, part.model)} Used ${code ? `${codeShort(code.kind, code.code, code.size)} ${part.partType}` : partTypeLabel(part.partType, part.spec)}`;
-  const tail = ` ${part.price > 0 ? money(part.price) : "Text us for a price"}, with a ${warrantyAdj(part.warranty)} warranty from ${BUSINESS.name}.`;
-  const spec = part.title.length + tail.length <= 158 ? part.title : `${part.title.slice(0, 154 - tail.length).replace(/\s+\S*$/, "")}…`;
   const full = `${name}${miles}`;
+  // ~150 characters that say what a searcher weighs: price, VIN check, warranty, free freight. Shorter wording for long names.
+  const price = part.price > 0 ? money(part.price) : "Text us for a price";
+  const warranty = `${warrantyAdj(part.warranty)} warranty`;
+  const description = [
+    `${full}. ${price}, matched to your VIN before it ships, ${warranty} and free freight to your repair shop.`,
+    `${full}. ${price}, VIN-matched, ${warranty}, free freight to your shop.`,
+    `${full}. ${price}, VIN-matched, ${warranty}.`,
+  ].find((d) => d.length <= 160) ?? `${full}. ${price}.`;
   return {
     // Units without a price have nothing a searcher can act on yet: kept live for shoppers, out of the index.
     // Same for a 2WD unit listed under an AWD model name (the plain-model listing is the one to index).
     ...(part.price > 0 && !drivetrainMismatch(part) ? {} : { robots: { index: false, follow: true } }),
     // The layout adds " | Junkyard Used Parts"; past ~65 characters drop it so the part itself stays visible.
     title: full.length + 16 > 65 ? { absolute: full } : full,
-    description: `${spec}.${tail}`,
+    description,
     alternates: { canonical: `/parts/${part.slug}` },
     // Share previews show the part (its own photo, or the labelled example photo) instead of the site card.
     openGraph: { images: [partImages(part).files[0]] },

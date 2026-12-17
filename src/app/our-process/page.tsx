@@ -5,7 +5,7 @@ import { BUSINESS, TEL_HREF, smsWithBody } from "@/lib/business";
 import { ChatIcon, PhoneIcon } from "@/components/icons";
 
 export const metadata = {
-  title: "How It Works: Ordering a Used Engine or Transmission",
+  title: "How Ordering a Used Engine Works",
   description: `From VIN check to freight delivery: how ${BUSINESS.name} matches, inspects, photographs and ships your used engine or transmission.`,
   alternates: { canonical: "/our-process" },
 };

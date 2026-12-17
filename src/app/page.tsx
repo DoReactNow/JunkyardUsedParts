@@ -44,8 +44,16 @@ export default async function Home() {
   const transGroups = groups.filter((g) => g.partType === "Transmission" && g.count > 0);
   const fmt = (n: number) => n.toLocaleString("en-US");
 
+  // The FAQ below as FAQPage markup, so search and AI answers can quote it.
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+
   return (
     <PageShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       {/* ───────── HERO ───────── */}
       <section className="relative overflow-hidden bg-ink text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -5,7 +5,7 @@ import { siteUrl } from "@/lib/business";
 import { GUIDES } from "@/lib/guides";
 
 export const metadata = {
-  title: "Guides",
+  title: "Used Engine & Transmission Buying Guides",
   alternates: { canonical: "/guides" },
   description: "Practical guides from Junkyard Used Parts: installing a used engine or transmission and finding your engine code from your VIN.",
 };

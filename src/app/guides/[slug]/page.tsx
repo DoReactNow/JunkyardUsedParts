@@ -48,6 +48,13 @@ export default async function Page({ params }: P) {
         { "@type": "ListItem", position: 3, name: g.title, item: `${base}/guides/${g.slug}` },
       ],
     },
+    ...(g.faq?.length
+      ? [{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: g.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        }]
+      : []),
   ];
   return (
     <PageShell>
@@ -60,7 +67,32 @@ export default async function Page({ params }: P) {
         {g.description}
       </PageHero>
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:px-6 lg:grid-cols-[1fr_320px]">
-        <article className="prose-jg card min-w-0 rounded-[28px] px-6 py-10 sm:px-12 sm:py-12">{g.body}</article>
+        <article className="prose-jg card min-w-0 rounded-[28px] px-6 py-10 sm:px-12 sm:py-12">
+          {g.body}
+          {g.faq?.length ? (
+            <>
+              <h2>Common questions</h2>
+              {g.faq.map(([q, a]) => (
+                <div key={q}>
+                  <h3>{q}</h3>
+                  <p>{a}</p>
+                </div>
+              ))}
+            </>
+          ) : null}
+          {g.sources?.length ? (
+            <>
+              <h2>Sources</h2>
+              <ul>
+                {g.sources.map((src) => (
+                  <li key={src.href}>
+                    <a href={src.href} rel="noopener" target="_blank">{src.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </article>
         <aside className="space-y-5 lg:sticky lg:top-32 lg:self-start">
           <div className="rounded-[22px] bg-ink p-6 text-white">
             <div className="font-serif text-[1.7rem] leading-none">Need the right part?</div>

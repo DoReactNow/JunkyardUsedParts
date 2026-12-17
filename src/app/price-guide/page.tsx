@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATALOG_TTL, cached } from "@/lib/memo";
 import { money } from "@/lib/inventory";
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, siteUrl } from "@/lib/business";
 import { codeName, codePath, codesFor } from "@/lib/codes";
 import { PageHero, PageShell } from "@/components/site-chrome";
 
@@ -58,13 +58,33 @@ export default async function PriceGuide() {
       </table>
     </div>
   );
+  // The price tables as a Dataset, so search and AI tools can cite where the numbers come from and when.
+  const base = siteUrl();
+  const datasetLd = {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: "Used engine and transmission asking prices by make",
+    description:
+      `Lowest, typical (median) and highest asking prices and typical donor mileage for used engines and transmissions, by vehicle make, ` +
+      `from the priced listings on ${BUSINESS.name}. Recomputed hourly; makes with fewer than 10 priced listings are left out.`,
+    url: `${base}/price-guide`,
+    creator: { "@id": `${base}/#business` },
+    publisher: { "@id": `${base}/#business` },
+    dateModified: at.toISOString(),
+    isAccessibleForFree: true,
+    spatialCoverage: { "@type": "Place", name: "United States" },
+    measurementTechnique: "Median, minimum and maximum of current asking prices on listings that show a price",
+    variableMeasured: ["Priced listings", "Lowest asking price (USD)", "Typical (median) asking price (USD)", "Highest asking price (USD)", "Typical donor mileage"],
+  };
   return (
     <PageShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datasetLd) }} />
       <PageHero crumbs={[{ name: "Home", href: "/" }, { name: "Price guide", href: "#" }]} eyebrow="Live data · updated hourly" title="Used Engine & Transmission Price Guide">
         Asking prices from our current listings. Every price includes a {BUSINESS.warrantyAdj} warranty and free freight to a repair shop in the {BUSINESS.freeDeliveryArea}. Labor isn&apos;t included, and the hours vary a lot by vehicle, so ask your shop for an install quote.
       </PageHero>
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-14 md:px-6">
         <section className="prose-jg max-w-3xl">
+          <h2>How much does a used engine or transmission cost?</h2>
           <p>{summary("Engine")} {summary("Transmission")}</p>
           <p>
             <b>How we work these out:</b> as of {asOf}, from listings that show a price. “Typical” is the median: half the listings cost less

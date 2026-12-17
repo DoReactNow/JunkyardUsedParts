@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   openGraph: { images: ["/brand/og.png"], siteName: BUSINESS.name },
   alternates: { canonical: "./" },
   description:
-    "Buy inspected used engines and transmissions with VIN-matched fitment, a 3-month warranty and free shipping to your repair shop. Compare real mileage options and prices, then order online or text us your VIN.",
+    "Inspected used engines and transmissions, VIN-matched before they ship, with a 3-month warranty and free freight to your repair shop. Real mileage, real prices.",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
