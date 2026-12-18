@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BUSINESS } from "@/lib/business";
 import type { PublishedReview } from "@/lib/reviews";
 import { CheckIcon } from "./icons";
@@ -132,16 +133,18 @@ export function WriteReviewButton() {
         Write a review
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/75 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="write-review-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeModal();
-          }}
-        >
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/75 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="write-review-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeModal();
+            }}
+          >
           <div className="relative w-full max-w-lg rounded-2xl border border-[#e0e8f3] bg-white p-6 text-ink shadow-lift sm:p-7">
             <button
               type="button"
@@ -257,8 +260,9 @@ export function WriteReviewButton() {
               </form>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }
